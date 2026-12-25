@@ -8,4 +8,4 @@
 - [ ] 3.3 Warnings: bypassed, incomplete, appeal overdue
 - [ ] 3.4 Host it
 
-Needs the contract's case dates and listing (contracts roadmap 1.8).
+The contract's case dates and case count are ready (contracts roadmap 1.8).
