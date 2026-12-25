@@ -13,6 +13,6 @@ issuer goes around its own rules.
 - Warn when the issuer went around the contract, a freeze is incomplete or an appeal is overdue.
 - Read everything from the chain. No server and no database.
 
-The case rules are in [contracts](https://github.com/casefreeze/contracts) and the calls in [kit](https://github.com/casefreeze/kit).
+The case rules are in [contracts](https://github.com/casefreeze/contracts).
 
 Plan: [ROADMAP.md](ROADMAP.md).

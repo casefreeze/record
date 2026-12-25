@@ -8,4 +8,4 @@
 - [ ] 3.3 Warnings: bypassed, incomplete, appeal overdue
 - [ ] 3.4 Host it
 
-Needs the contract's case dates and listing (contracts roadmap 1.8) and the kit's client.
+Needs the contract's case dates and listing (contracts roadmap 1.8).
