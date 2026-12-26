@@ -1,0 +1,31 @@
+{{define "title"}}Case {{.Case.ID}} - {{.Record.Token}} - CaseFreeze record{{end}}
+{{define "main"}}
+<section class="top">
+<p><a href="{{.Root}}">All {{.Record.Token}} cases</a></p>
+<h1>Case {{.Case.ID}}</h1>
+<p>{{now .Case}}</p>
+</section>
+<section>
+<h2>What happened</h2>
+<ol class="story">
+{{range .Story}}<li>
+<h3>{{.What}}</h3>
+{{if not .When.IsZero}}<p class="when"><time datetime="{{iso .When}}">{{date .When}}</time></p>{{end}}
+<p>{{.Note}}</p>
+{{with .Document}}<details><summary>Fingerprint of the document</summary><code>{{hex .}}</code></details>{{end}}
+</li>
+{{end}}</ol>
+</section>
+<section>
+<h2>What a fingerprint is</h2>
+<p>The documents are private, so they are not on the network. Only a fingerprint of each one is. If you have the document, you can check that it is the same one. This page cannot tell you what it says, or if it is true.</p>
+</section>
+<section>
+<h2>Who is in this case</h2>
+<ul class="people">
+<li>Frozen account <a href="{{explorer .Case.Holder}}">{{short .Case.Holder}}</a></li>
+<li>Officer who opened it <a href="{{explorer .Case.OpenedBy}}">{{short .Case.OpenedBy}}</a></li>
+<li>Reviewer for appeals <a href="{{explorer .Record.Rules.Reviewer}}">{{short .Record.Rules.Reviewer}}</a></li>
+</ul>
+</section>
+{{end}}

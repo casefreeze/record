@@ -1,0 +1,93 @@
+// Package page writes the record as web pages.
+package page
+
+import (
+	"embed"
+	"encoding/hex"
+	"fmt"
+	"html/template"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/casefreeze/kit/contract"
+
+	"github.com/casefreeze/record/internal/read"
+)
+
+//go:embed templates static
+var files embed.FS
+
+var helpers = template.FuncMap{
+	"date":  date,
+	"short": func(address string) string { return address[:6] + "..." + address[len(address)-6:] },
+	"span":  span,
+	"now":   now,
+	"open":  func(c read.Case) bool { return c.Ending == contract.Open },
+	"day":   func(seconds uint64) string { return moment(seconds).Format("2 January 2006") },
+	"hex":   func(f *contract.Fingerprint) string { return hex.EncodeToString(f[:]) },
+	"iso":   func(t time.Time) string { return t.Format(time.RFC3339) },
+	"count": func(n int, one, many string) string {
+		if n == 1 {
+			return "1 " + one
+		}
+		return fmt.Sprint(n) + " " + many
+	},
+	// explorer is a page where anyone can look an address up.
+	"explorer": func(address string) string {
+		kind := "contract"
+		if strings.HasPrefix(address, "G") {
+			kind = "account"
+		}
+		return "https://stellar.expert/explorer/testnet/" + kind + "/" + address
+	},
+}
+
+// Write writes the list and one page for each case into dir.
+func Write(dir string, record read.Record) error {
+	if err := write(dir, "index.html", "list.html", map[string]any{"Root": "./", "Record": record}); err != nil {
+		return err
+	}
+	for _, c := range record.Cases {
+		data := map[string]any{"Root": "../../", "Record": record, "Case": c, "Story": story(c, record.Token)}
+		if err := write(dir, fmt.Sprintf("case/%d/index.html", c.ID), "case.html", data); err != nil {
+			return err
+		}
+	}
+	static, err := fs.ReadDir(files, "static")
+	if err != nil {
+		return err
+	}
+	for _, entry := range static {
+		content, err := files.ReadFile("static/" + entry.Name())
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(dir, entry.Name()), content, 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func write(dir, name, page string, data any) error {
+	t, err := template.New("frame.html").Funcs(helpers).ParseFS(files, "templates/frame.html", "templates/"+page)
+	if err != nil {
+		return err
+	}
+	path := filepath.Join(dir, filepath.FromSlash(name))
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	out, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	if err := t.Execute(out, data); err != nil {
+		out.Close()
+		return err
+	}
+	return out.Close()
+}

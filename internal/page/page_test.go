@@ -1,0 +1,241 @@
+package page
+
+import (
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/casefreeze/kit/contract"
+
+	"github.com/casefreeze/record/internal/read"
+)
+
+const (
+	rules    = "CDA6YEL4OU2JXSHRNYPCIYVIIXFERJN3GB2XYQS3T677LTNIIWESGGXU"
+	issuer   = "GBYTA2DSAZHBJEZFDYKW57MJSN6VH5B3PXPF3KFSBO7ZBQQTXBT4GBAP"
+	officer  = "GBLA47MXCKETDGTBLO5VW76MJXSQZPMTQAFHXCE5W6GYUTLNCADBSTMR"
+	holder   = "GC3SVGA573SVB55W6LHKSDP5T3MBH4DZI5PIXR6L7I25V2IOQCNAKNEP"
+	noon     = 1_798_286_400 // 26 December 2026, 12:00 UTC
+	anHour   = 3600
+	oneToken = 10_000_000
+)
+
+func opened() read.Case {
+	return read.Case{ID: 1, Case: contract.Case{Holder: holder, OpenedBy: officer, Reason: contract.Fingerprint{0xaa},
+		OpenedAt: noon, ExpiresAt: noon + 72*anHour}}
+}
+
+func ordered() read.Case {
+	c := opened()
+	c.Order, c.OrderedAt, c.ExpiresAt = &contract.Fingerprint{0xbb}, noon+anHour, 0
+	return c
+}
+
+func appealed() read.Case {
+	c := ordered()
+	c.Appeal, c.AppealedAt = &contract.Fingerprint{0xcc}, noon+2*anHour
+	return c
+}
+
+func answered() read.Case {
+	c := appealed()
+	c.Decision = &contract.Fingerprint{0xdd}
+	return c
+}
+
+func ended(c read.Case, how contract.Ending) read.Case {
+	c.Ending, c.ClosedAt = how, noon+3*anHour
+	return c
+}
+
+func court(c read.Case) read.Case { c.Court = true; return c }
+
+func taken(c read.Case, n int64) read.Case { c.Taken = n; return c }
+
+func TestStory(t *testing.T) {
+	const frozen, order, appeal, answer, closed = "The account was frozen", "An order was attached", "The holder appealed", "The reviewer answered", "The case was closed"
+	for name, tt := range map[string]struct {
+		c     read.Case
+		steps []string
+		notes []string
+	}{
+		"just opened":        {opened(), []string{frozen}, []string{"opened the case"}},
+		"ran out":            {ended(opened(), contract.Expired), []string{frozen, closed}, []string{"ran out"}},
+		"taken back early":   {ended(opened(), contract.Withdrawn), []string{frozen, closed}, []string{"before there was an order"}},
+		"ordered":            {ordered(), []string{frozen, order}, []string{"no longer runs out"}},
+		"by a court":         {court(ordered()), []string{frozen, order}, []string{"marked it as an order from a court"}},
+		"lifted by officers": {ended(ordered(), contract.Released), []string{frozen, order, closed}, []string{"Two officers agreed to lift"}},
+		"appealed":           {appealed(), []string{frozen, order, appeal}, nil},
+		"appeal refused":     {answered(), []string{frozen, order, appeal, answer}, []string{"did not end the freeze"}},
+		"appeal won":         {ended(answered(), contract.AppealAccepted), []string{frozen, order, appeal, answer, closed}, []string{"agreed with the holder", "won the appeal"}},
+		"appeal and a court": {court(answered()), []string{frozen, order, appeal, answer}, []string{"cannot lift a court order"}},
+		"tokens taken back":  {taken(ordered(), 5*oneToken), []string{frozen, order, "5 FAIR taken back"}, []string{"Two officers agreed to it"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var got []string
+			notes := ""
+			for _, step := range story(tt.c, "FAIR") {
+				got = append(got, step.What)
+				notes += step.Note + " "
+			}
+			if strings.Join(got, "|") != strings.Join(tt.steps, "|") {
+				t.Errorf("got %q, want %q", got, tt.steps)
+			}
+			for _, want := range tt.notes {
+				if !strings.Contains(notes, want) {
+					t.Errorf("the notes do not say %q: %s", want, notes)
+				}
+			}
+		})
+	}
+}
+
+// TestCourtAnswerNeverSaysWhichWay: the contract does not keep it, so the page must not guess.
+func TestCourtAnswerNeverSaysWhichWay(t *testing.T) {
+	note := answer(court(answered()))
+	for _, guess := range []string{"agreed", "refused", "upheld"} {
+		if strings.Contains(note, guess) {
+			t.Errorf("the page guesses: %s", note)
+		}
+	}
+}
+
+func TestMomentsNotKept(t *testing.T) {
+	for _, step := range story(taken(answered(), 1), "FAIR") {
+		known := step.What != "The reviewer answered" && !strings.Contains(step.What, "taken back")
+		if known == step.When.IsZero() {
+			t.Errorf("%s: the time is %v", step.What, step.When)
+		}
+	}
+}
+
+func TestNow(t *testing.T) {
+	for want, c := range map[string]read.Case{
+		"limit for one is 29 December 2026, 12:00 UTC": opened(),
+		"Open, with an order":                          ordered(),
+		"Closed. The holder won":                       ended(answered(), contract.AppealAccepted),
+		"Closed.":                                      ended(ordered(), contract.Ending(99)),
+	} {
+		if got := now(c); !strings.Contains(got, want) {
+			t.Errorf("got %q, want %q in it", got, want)
+		}
+	}
+}
+
+func TestUnits(t *testing.T) {
+	for n, want := range map[int64]string{
+		1: "0.0000001", oneToken: "1", 15_000_000: "1.5", 999 * oneToken: "999", 1000 * oneToken: "1,000",
+		9223372036854775807: "922,337,203,685.4775807",
+	} {
+		if got := units(n); got != want {
+			t.Errorf("%d: got %s, want %s", n, got, want)
+		}
+	}
+}
+
+func TestSpan(t *testing.T) {
+	for seconds, want := range map[uint64]string{
+		0: "no time", 1: "1 second", 90: "90 seconds", 60: "1 minute", 5400: "90 minutes", anHour: "1 hour",
+		72 * anHour: "3 days", 86400: "1 day", 25 * anHour: "25 hours",
+	} {
+		if got := span(seconds); got != want {
+			t.Errorf("%d: got %s, want %s", seconds, got, want)
+		}
+	}
+}
+
+func written(t *testing.T, token string, cases ...read.Case) string {
+	t.Helper()
+	dir := t.TempDir()
+	record := read.Record{Contract: rules, Token: token, Issuer: issuer, Cases: cases, At: time.Unix(noon, 0).UTC(),
+		Rules: contract.Config{Officers: []string{officer, holder}, Reviewer: issuer, EmergencyWindow: 72 * anHour, Cooldown: 24 * anHour, Notice: 48 * anHour}}
+	if err := Write(dir, record); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+func contents(t *testing.T, path ...string) string {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(path...))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(raw)
+}
+
+func TestPages(t *testing.T) {
+	second := ended(answered(), contract.AppealAccepted)
+	second.ID = 2
+	dir := written(t, "FAIR", second, opened())
+	for file, wants := range map[string][]string{
+		"index.html": {"Every freeze of FAIR", "<b>2</b> cases so far, <b>1</b> open", `href="case/2/"`, "Opened 26 December 2026", "3 days", "1 day", "2 days",
+			"testnet/contract/" + rules, "testnet/account/" + issuer, "test network", "Read from the network on 26 December 2026, 12:00 UTC"},
+		"case/1/index.html": {"The account was frozen", "aa00000000", "testnet/account/" + holder, "This page cannot tell you what it says"},
+		"case/2/index.html": {"won the appeal", "dd00000000", `datetime="2026-12-26T14:00:00Z"`},
+	} {
+		got := contents(t, dir, file)
+		for _, want := range wants {
+			if !strings.Contains(got, want) {
+				t.Errorf("%s does not have %q", file, want)
+			}
+		}
+		if strings.Contains(got, "ZgotmplZ") || strings.Contains(got, "0001") && strings.Contains(got, "1 January 0001") {
+			t.Errorf("%s has a value that was blocked or a date that is not there", file)
+		}
+	}
+	if first, last := strings.Index(contents(t, dir, "index.html"), "Case 2"), strings.Index(contents(t, dir, "index.html"), "Case 1"); first > last {
+		t.Error("the newest case is not first")
+	}
+}
+
+func TestOneCaseAndNoCases(t *testing.T) {
+	if got := contents(t, written(t, "FAIR", opened()), "index.html"); !strings.Contains(got, "<b>1</b> case so far") {
+		t.Error("one case is written as if there were more")
+	}
+	if got := contents(t, written(t, "FAIR"), "index.html"); !strings.Contains(got, "<b>0</b> cases so far, <b>0</b> open") {
+		t.Error("the page without cases does not say so")
+	}
+}
+
+func TestTokenNameIsEscaped(t *testing.T) {
+	dir := written(t, "<script>x", taken(ordered(), 1))
+	for _, file := range []string{"index.html", "case/1/index.html"} {
+		if strings.Contains(contents(t, dir, file), "<script>") {
+			t.Errorf("%s runs what a token is called", file)
+		}
+	}
+}
+
+// TestLinksInsideTheRecord follows every link that stays on the site.
+func TestLinksInsideTheRecord(t *testing.T) {
+	dir := written(t, "FAIR", opened())
+	link := regexp.MustCompile(`href="([^"]*)"`)
+	for _, from := range []string{"index.html", "case/1/index.html"} {
+		for _, m := range link.FindAllStringSubmatch(contents(t, dir, from), -1) {
+			if strings.HasPrefix(m[1], "https://") || strings.HasPrefix(m[1], "#") {
+				continue
+			}
+			if _, err := os.Stat(filepath.Join(dir, filepath.Dir(from), m[1])); err != nil {
+				t.Errorf("%s links to %q, which is not there", from, m[1])
+			}
+		}
+	}
+}
+
+func TestNothingComesFromOtherSites(t *testing.T) {
+	for _, name := range []string{"templates/frame.html", "templates/list.html", "templates/case.html", "static/style.css"} {
+		raw, err := files.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, bad := range []string{"<script", "@import", "url(", "src=", "<iframe"} {
+			if strings.Contains(string(raw), bad) {
+				t.Errorf("%s has %s", name, bad)
+			}
+		}
+	}
+}

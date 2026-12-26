@@ -1,0 +1,124 @@
+package page
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/casefreeze/kit/contract"
+
+	"github.com/casefreeze/record/internal/read"
+)
+
+// Step is one thing that happened in a case.
+type Step struct {
+	What string
+	// When is zero if the contract does not keep the moment.
+	When time.Time
+	// Note explains the step in a sentence.
+	Note string
+	// Document is the fingerprint of the document behind the step, if there is one.
+	Document *contract.Fingerprint
+}
+
+// story tells what happened in a case, in order. It uses only what the contract keeps.
+func story(c read.Case, token string) []Step {
+	steps := []Step{{
+		What: "The account was frozen", When: moment(c.OpenedAt), Document: &c.Reason,
+		Note: "One of the issuer's officers opened the case and gave a reason.",
+	}}
+	if c.Order != nil {
+		order := Step{What: "An order was attached", When: moment(c.OrderedAt), Document: c.Order,
+			Note: "A second officer agreed, so the freeze no longer runs out."}
+		if c.Court {
+			order.Note += " The officers marked it as an order from a court or agency."
+		}
+		steps = append(steps, order)
+	}
+	if c.Appeal != nil {
+		steps = append(steps, Step{What: "The holder appealed", When: moment(c.AppealedAt), Document: c.Appeal,
+			Note: "The holder asked the reviewer to look at the case."})
+	}
+	if c.Decision != nil {
+		steps = append(steps, Step{What: "The reviewer answered", Document: c.Decision, Note: answer(c)})
+	}
+	if c.Taken > 0 {
+		steps = append(steps, Step{What: units(c.Taken) + " " + token + " taken back",
+			Note: "Two officers agreed to it. This is the total for the case so far."})
+	}
+	if c.Ending != contract.Open {
+		steps = append(steps, Step{What: "The case was closed", When: moment(c.ClosedAt), Note: endings[c.Ending]})
+	}
+	return steps
+}
+
+func answer(c read.Case) string {
+	switch {
+	case c.Ending == contract.AppealAccepted:
+		return "The reviewer agreed with the holder."
+	case c.Court:
+		// The contract keeps the answer's fingerprint, and not which way it went.
+		return "The answer did not end the freeze. The reviewer cannot lift a court order."
+	}
+	return "The answer did not end the freeze."
+}
+
+var endings = map[contract.Ending]string{
+	contract.Expired:        "No second officer attached an order in time, so the freeze ran out.",
+	contract.Withdrawn:      "An officer took the freeze back before there was an order.",
+	contract.Released:       "Two officers agreed to lift the freeze.",
+	contract.AppealAccepted: "The holder won the appeal.",
+}
+
+// now says in one sentence where a case stands.
+func now(c read.Case) string {
+	switch {
+	case c.Ending != contract.Open:
+		if says, ok := endings[c.Ending]; ok {
+			return "Closed. " + says
+		}
+		return "Closed."
+	case c.Order != nil:
+		return "Open, with an order. It stays open until two officers or an accepted appeal end it."
+	}
+	return "Open, with no order yet. The time limit for one is " + date(moment(c.ExpiresAt)) + "."
+}
+
+func moment(seconds uint64) time.Time {
+	if seconds == 0 {
+		return time.Time{}
+	}
+	return time.Unix(int64(seconds), 0).UTC()
+}
+
+func date(t time.Time) string { return t.Format("2 January 2006, 15:04 UTC") }
+
+// units writes an amount given in the token's smallest unit. Every classic Stellar token has seven decimals.
+func units(n int64) string {
+	whole := fmt.Sprint(n / 10_000_000)
+	for i := len(whole) - 3; i > 0; i -= 3 {
+		whole = whole[:i] + "," + whole[i:]
+	}
+	rest := strings.TrimRight(fmt.Sprintf("%07d", n%10_000_000), "0")
+	if rest == "" {
+		return whole
+	}
+	return whole + "." + rest
+}
+
+// span writes a number of seconds in the largest unit that fits it exactly, such as "3 days".
+func span(seconds uint64) string {
+	for _, unit := range []struct {
+		size uint64
+		name string
+	}{{86400, "day"}, {3600, "hour"}, {60, "minute"}, {1, "second"}} {
+		if seconds >= unit.size && seconds%unit.size == 0 {
+			n := seconds / unit.size
+			if n == 1 {
+				return "1 " + unit.name
+			}
+			return fmt.Sprint(n) + " " + unit.name + "s"
+		}
+	}
+	return "no time"
+}
