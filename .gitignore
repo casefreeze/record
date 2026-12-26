@@ -4,3 +4,4 @@ target/
 test_snapshots/
 .env*
 __pycache__/
+/public/

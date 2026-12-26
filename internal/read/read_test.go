@@ -1,0 +1,88 @@
+package read
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/casefreeze/kit/contract"
+)
+
+// fake answers from memory, and fails at the call named in failAt.
+type fake struct {
+	cases  []contract.Case
+	failAt string
+}
+
+var errDown = errors.New("server is down")
+
+func (f fake) fail(call string) error {
+	if f.failAt == call {
+		return errDown
+	}
+	return nil
+}
+
+func (f fake) Config(context.Context) (contract.Config, error) {
+	return contract.Config{Reviewer: "GREVIEWER"}, f.fail("config")
+}
+func (f fake) TokenCode(context.Context) (string, error) { return "FAIR", f.fail("token") }
+func (f fake) Issuer(context.Context) (string, error)    { return "GISSUER", f.fail("issuer") }
+func (f fake) CaseCount(context.Context) (uint64, error) {
+	return uint64(len(f.cases)), f.fail("count")
+}
+func (f fake) LedgerTime(context.Context) (uint64, error) { return 1_800_000_000, f.fail("time") }
+func (f fake) Case(_ context.Context, id uint64) (contract.Case, error) {
+	if id == 0 || id > uint64(len(f.cases)) {
+		return contract.Case{}, contract.ErrNoSuchCase
+	}
+	if id == 1 {
+		return f.cases[0], f.fail("case")
+	}
+	return f.cases[id-1], nil
+}
+
+func TestAll(t *testing.T) {
+	from := fake{cases: []contract.Case{{Holder: "first", Ending: contract.Released}, {Holder: "second"}, {Holder: "third"}}}
+	record, err := All(context.Background(), "CRULES", from)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(record.Cases) != 3 || record.Cases[0].ID != 3 || record.Cases[0].Holder != "third" || record.Cases[2].ID != 1 {
+		t.Errorf("the cases are not newest first: %+v", record.Cases)
+	}
+	if record.Open() != 2 {
+		t.Errorf("open is %d, want 2", record.Open())
+	}
+	if record.Contract != "CRULES" || record.Token != "FAIR" || record.Issuer != "GISSUER" || record.Rules.Reviewer != "GREVIEWER" {
+		t.Errorf("got %+v", record)
+	}
+	if record.At.Unix() != 1_800_000_000 {
+		t.Errorf("read at %v", record.At)
+	}
+}
+
+func TestNoCasesIsFine(t *testing.T) {
+	record, err := All(context.Background(), "CRULES", fake{})
+	if err != nil || len(record.Cases) != 0 || record.Open() != 0 {
+		t.Errorf("got %+v, %v", record, err)
+	}
+}
+
+// TestAnyFailedReadFailsAll: a case we could not read must never be left out without a word.
+func TestAnyFailedReadFailsAll(t *testing.T) {
+	for _, call := range []string{"time", "config", "token", "issuer", "count", "case"} {
+		record, err := All(context.Background(), "CRULES", fake{cases: make([]contract.Case, 2), failAt: call})
+		if !errors.Is(err, errDown) {
+			t.Errorf("%s failed, and the error is %v", call, err)
+		}
+		if len(record.Cases) != 0 {
+			t.Errorf("%s failed, and %d cases came back", call, len(record.Cases))
+		}
+	}
+	_, err := All(context.Background(), "CRULES", fake{cases: make([]contract.Case, 2), failAt: "case"})
+	if err == nil || !strings.Contains(err.Error(), "case 1") {
+		t.Errorf("the error does not say which case: %v", err)
+	}
+}
