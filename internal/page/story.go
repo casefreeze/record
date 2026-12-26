@@ -70,8 +70,8 @@ var endings = map[contract.Ending]string{
 	contract.AppealAccepted: "The holder won the appeal.",
 }
 
-// now says in one sentence where a case stands.
-func now(c read.Case) string {
+// now says in one sentence where a case stood when it was read.
+func now(c read.Case, at time.Time) string {
 	switch {
 	case c.Ending != contract.Open:
 		if says, ok := endings[c.Ending]; ok {
@@ -81,7 +81,12 @@ func now(c read.Case) string {
 	case c.Order != nil:
 		return "Open, with an order. It stays open until two officers or an accepted appeal end it."
 	}
-	return "Open, with no order yet. The time limit for one is " + date(moment(c.ExpiresAt)) + "."
+	limit := moment(c.ExpiresAt)
+	if !at.Before(limit) {
+		// The contract keeps the case open until somebody ends it.
+		return "Open, with no order. The time limit for one passed on " + date(limit) + ", so anyone can end the case."
+	}
+	return "Open, with no order yet. The time limit for one is " + date(limit) + "."
 }
 
 func moment(seconds uint64) time.Time {

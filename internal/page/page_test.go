@@ -119,8 +119,22 @@ func TestNow(t *testing.T) {
 		"Closed. The holder won":                       ended(answered(), contract.AppealAccepted),
 		"Closed.":                                      ended(ordered(), contract.Ending(99)),
 	} {
-		if got := now(c); !strings.Contains(got, want) {
+		if got := now(c, time.Unix(noon, 0)); !strings.Contains(got, want) {
 			t.Errorf("got %q, want %q in it", got, want)
+		}
+	}
+}
+
+// A freeze without an order is still open after its time limit, until somebody ends it. The page must not
+// write the limit as if it were still ahead.
+func TestATimeLimitThatPassed(t *testing.T) {
+	c := opened()
+	for at, want := range map[int64]string{
+		noon + 72*anHour - 1: "The time limit for one is 29 December 2026, 12:00 UTC.",
+		noon + 72*anHour:     "passed on 29 December 2026, 12:00 UTC, so anyone can end the case.",
+	} {
+		if got := now(c, time.Unix(at, 0)); !strings.Contains(got, want) {
+			t.Errorf("read at %d: %q does not have %q", at, got, want)
 		}
 	}
 }

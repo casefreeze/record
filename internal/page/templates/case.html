@@ -3,7 +3,7 @@
 <section class="top">
 <p><a href="{{.Root}}">All {{.Record.Token}} cases</a></p>
 <h1>Case {{.Case.ID}}</h1>
-<p>{{now .Case}}</p>
+<p>{{now .Case .Record.At}}</p>
 </section>
 <section>
 <h2>What happened</h2>
