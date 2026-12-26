@@ -10,7 +10,8 @@
 <body>
 <a class="skip" href="#main">Skip to the content</a>
 <header><a class="name" href="{{.Root}}">CaseFreeze record</a><span>Stellar test network. No real money.</span></header>
-<main id="main">{{template "main" .}}</main>
+{{with .Note}}<p class="note">{{.}}</p>
+{{end}}<main id="main">{{template "main" .}}</main>
 <footer>
 <p>Read from the network on {{date .Record.At}}. Anything after that is not here yet.</p>
 <p>This page does not check yet if the issuer went around its own rules.</p>

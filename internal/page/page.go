@@ -45,13 +45,14 @@ var helpers = template.FuncMap{
 	},
 }
 
-// Write writes the list and one page for each case into dir.
-func Write(dir string, record read.Record) error {
-	if err := write(dir, "index.html", "list.html", map[string]any{"Root": "./", "Record": record}); err != nil {
+// Write writes the list and one page for each case into dir. A note, if given, heads every page.
+func Write(dir string, record read.Record, note string) error {
+	list := map[string]any{"Root": "./", "Record": record, "Note": note}
+	if err := write(dir, "index.html", "list.html", list); err != nil {
 		return err
 	}
 	for _, c := range record.Cases {
-		data := map[string]any{"Root": "../../", "Record": record, "Case": c, "Story": story(c, record.Token)}
+		data := map[string]any{"Root": "../../", "Record": record, "Note": note, "Case": c, "Story": story(c, record.Token)}
 		if err := write(dir, fmt.Sprintf("case/%d/index.html", c.ID), "case.html", data); err != nil {
 			return err
 		}

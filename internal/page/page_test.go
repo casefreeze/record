@@ -139,6 +139,23 @@ func TestATimeLimitThatPassed(t *testing.T) {
 	}
 }
 
+func TestANoteHeadsEveryPage(t *testing.T) {
+	dir := t.TempDir()
+	record := read.Record{Contract: rules, Token: "FAIR", Issuer: issuer, Cases: []read.Case{opened()},
+		At: time.Unix(noon, 0).UTC(), Rules: contract.Config{Reviewer: issuer}}
+	if err := Write(dir, record, "Examples <b>only</b>."); err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range []string{"index.html", "case/1/index.html"} {
+		if got := contents(t, dir, file); !strings.Contains(got, `<p class="note">Examples &lt;b&gt;only&lt;/b&gt;.</p>`) {
+			t.Errorf("%s does not carry the note as text", file)
+		}
+	}
+	if strings.Contains(contents(t, written(t, "FAIR"), "index.html"), `class="note"`) {
+		t.Error("an empty note was written")
+	}
+}
+
 func TestUnits(t *testing.T) {
 	for n, want := range map[int64]string{
 		1: "0.0000001", oneToken: "1", 15_000_000: "1.5", 999 * oneToken: "999", 1000 * oneToken: "1,000",
@@ -166,7 +183,7 @@ func written(t *testing.T, token string, cases ...read.Case) string {
 	dir := t.TempDir()
 	record := read.Record{Contract: rules, Token: token, Issuer: issuer, Cases: cases, At: time.Unix(noon, 0).UTC(),
 		Rules: contract.Config{Officers: []string{officer, holder}, Reviewer: issuer, EmergencyWindow: 72 * anHour, Cooldown: 24 * anHour, Notice: 48 * anHour}}
-	if err := Write(dir, record); err != nil {
+	if err := Write(dir, record, ""); err != nil {
 		t.Fatal(err)
 	}
 	return dir
