@@ -1,0 +1,54 @@
+# Publishes the record of the example cases at https://casefreeze.github.io/record/. It reads them from
+# testnet with no key, once a day, so that the page stays current.
+name: Publish the record
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  # The example cases, made by scripts/testnet-demo.sh in the kit. Testnet is reset now and then, and the
+  # contract's storage runs out 90 days after the last change: then the build fails, the published pages
+  # stay as they were, and a new contract goes here.
+  CONTRACT: CDTR7NAYVADDVIVVDLQ56KV56YU2QPPWYEHZKJJ6IM7IN3BIYZ3FKNTE
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Read the cases and write the pages
+        run: go run . -contract "$CONTRACT" -note "These are made-up example cases, to show what a record looks like. No real person was frozen."
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

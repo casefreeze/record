@@ -13,6 +13,12 @@ ended.
 - **Anyone deciding whether to hold the token**, to see how the issuer uses freezes.
 - **Issuers**, to show that they follow their own rules.
 
+## See it
+
+**[casefreeze.github.io/record](https://casefreeze.github.io/record/)** shows made-up example cases on Stellar testnet:
+one lifted by two officers, one appeal won, one refused, one not answered yet and one taken back early. It is read
+again once a day.
+
 ## Try it
 
 You need [Go](https://go.dev/dl/) and the address of a [case rules contract](https://github.com/casefreeze/contracts)
@@ -22,7 +28,8 @@ on Stellar testnet. No key and no account.
 go run . -contract C...
 ```
 
-It reads every case and writes the pages to `public/`. Open `public/index.html`.
+It reads every case and writes the pages to `public/`. Open `public/index.html`. `-note "..."` puts a sentence at the
+top of every page.
 
 ## What it shows
 
