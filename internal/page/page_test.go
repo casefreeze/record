@@ -281,6 +281,16 @@ func TestAnAppealAndItsTimeLimit(t *testing.T) {
 	if note := story(court(c), "FAIR", anHour)[2].Note; strings.Contains(note, "time limit") {
 		t.Errorf("a court order waits for nobody: %s", note)
 	}
+	later := c
+	later.OrderedAt = noon + 4*anHour
+	if note := story(later, "FAIR", anHour)[2].Note; !strings.Contains(note, "26 December 2026, 17:00 UTC") {
+		t.Errorf("the time is not counted from the order: %s", note)
+	}
+	none := c
+	none.Order = nil
+	if steps := story(none, "FAIR", anHour); !strings.Contains(steps[1].Note, "starts once there is an order") {
+		t.Errorf("a freeze with no order has no date yet: %+v", steps)
+	}
 	if steps := story(ended(c, contract.Unanswered), "FAIR", anHour); !strings.Contains(steps[len(steps)-1].Note, "did not answer") {
 		t.Errorf("got %+v", steps)
 	}

@@ -38,8 +38,14 @@ func story(c read.Case, token string, answerTime uint64) []Step {
 	if c.Appeal != nil {
 		appeal := Step{What: "The holder appealed", When: moment(c.AppealedAt), Document: c.Appeal,
 			Note: "The holder asked the reviewer to look at the case."}
-		if !c.Court && c.Decision == nil && c.Ending == contract.Open {
-			appeal.Note += " The time limit for an answer is " + date(moment(c.AppealedAt+answerTime)) + "."
+		// The reviewer's time starts when there is both an appeal and an order.
+		switch {
+		case c.Court || c.Decision != nil || c.Ending != contract.Open:
+		case c.Order == nil:
+			appeal.Note += " The time limit for an answer starts once there is an order."
+		default:
+			due := max(c.AppealedAt, c.OrderedAt) + answerTime
+			appeal.Note += " The time limit for an answer is " + date(moment(due)) + "."
 		}
 		steps = append(steps, appeal)
 	}
