@@ -56,8 +56,6 @@ func ended(c read.Case, how contract.Ending) read.Case {
 
 func court(c read.Case) read.Case { c.Court = true; return c }
 
-func taken(c read.Case, n int64) read.Case { c.Taken = n; return c }
-
 func TestStory(t *testing.T) {
 	const frozen, order, appeal, answer, closed = "The account was frozen", "An order was attached", "The holder appealed", "The reviewer answered", "The case was closed"
 	for name, tt := range map[string]struct {
@@ -75,12 +73,11 @@ func TestStory(t *testing.T) {
 		"appeal refused":     {answered(), []string{frozen, order, appeal, answer}, []string{"did not end the freeze"}},
 		"appeal won":         {ended(answered(), contract.AppealAccepted), []string{frozen, order, appeal, answer, closed}, []string{"agreed with the holder", "won the appeal"}},
 		"appeal and a court": {court(answered()), []string{frozen, order, appeal, answer}, []string{"cannot lift a court order"}},
-		"tokens taken back":  {taken(ordered(), 5*oneToken), []string{frozen, order, "5 FAIR taken back"}, []string{"Two officers agreed to it"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var got []string
 			notes := ""
-			for _, step := range story(tt.c, "FAIR", anHour) {
+			for _, step := range story(tt.c, anHour) {
 				got = append(got, step.What)
 				notes += step.Note + " "
 			}
@@ -107,8 +104,8 @@ func TestCourtAnswerNeverSaysWhichWay(t *testing.T) {
 }
 
 func TestMomentsNotKept(t *testing.T) {
-	for _, step := range story(taken(answered(), 1), "FAIR", anHour) {
-		known := step.What != "The reviewer answered" && !strings.Contains(step.What, "taken back")
+	for _, step := range story(answered(), anHour) {
+		known := step.What != "The reviewer answered"
 		if known == step.When.IsZero() {
 			t.Errorf("%s: the time is %v", step.What, step.When)
 		}
@@ -185,7 +182,7 @@ func written(t *testing.T, token string, cases ...read.Case) string {
 	t.Helper()
 	dir := t.TempDir()
 	record := read.Record{Contract: rules, Token: token, Issuer: issuer, Cases: cases, At: time.Unix(noon, 0).UTC(),
-		Rules: contract.Config{Officers: []string{officer, holder}, Reviewer: issuer, EmergencyWindow: 72 * anHour, Cooldown: 24 * anHour, Notice: 48 * anHour, AnswerTime: 100 * anHour}}
+		Rules: contract.Config{Officers: []string{officer, holder}, Reviewer: issuer, EmergencyWindow: 72 * anHour, Cooldown: 24 * anHour, AnswerTime: 100 * anHour}}
 	if err := Write(dir, record, outside.Report{Since: noon - anHour, Until: noon}, "", false); err != nil {
 		t.Fatal(err)
 	}
@@ -206,7 +203,7 @@ func TestPages(t *testing.T) {
 	second.ID = 2
 	dir := written(t, "FAIR", second, opened())
 	for file, wants := range map[string][]string{
-		"index.html": {"Freezes of FAIR", "<b>2</b> cases so far, <b>1</b> open", `href="case/2/"`, "Opened 26 December 2026", "3 days", "1 day", "2 days",
+		"index.html": {"Freezes of FAIR", "<b>2</b> cases so far, <b>1</b> open", `href="case/2/"`, "Opened 26 December 2026", "3 days", "1 day",
 			"testnet/contract/" + rules, "testnet/account/" + issuer, "Nothing was found", "from 26 December 2026, 11:00 UTC", "100 hours", "test network", "Read from the network on 26 December 2026, 12:00 UTC"},
 		"case/1/index.html": {"The account was frozen", "aa00000000", "testnet/account/" + holder, "This page cannot tell you what it says"},
 		"case/2/index.html": {"won the appeal", "dd00000000", `datetime="2026-12-26T14:00:00Z"`},
@@ -236,7 +233,7 @@ func TestOneCaseAndNoCases(t *testing.T) {
 }
 
 func TestTokenNameIsEscaped(t *testing.T) {
-	dir := written(t, "<script>x", taken(ordered(), 1))
+	dir := written(t, "<script>x", ordered())
 	for _, file := range []string{"index.html", "case/1/index.html"} {
 		if strings.Contains(contents(t, dir, file), "<script>") {
 			t.Errorf("%s runs what a token is called", file)
@@ -276,23 +273,23 @@ func TestNothingComesFromOtherSites(t *testing.T) {
 
 func TestAnAppealAndItsTimeLimit(t *testing.T) {
 	c := appealed()
-	if note := story(c, "FAIR", anHour)[2].Note; !strings.Contains(note, "26 December 2026, 15:00 UTC") {
+	if note := story(c, anHour)[2].Note; !strings.Contains(note, "26 December 2026, 15:00 UTC") {
 		t.Errorf("the page does not say when the answer is due: %s", note)
 	}
-	if note := story(court(c), "FAIR", anHour)[2].Note; strings.Contains(note, "time limit") {
+	if note := story(court(c), anHour)[2].Note; strings.Contains(note, "time limit") {
 		t.Errorf("a court order waits for nobody: %s", note)
 	}
 	later := c
 	later.OrderedAt = noon + 4*anHour
-	if note := story(later, "FAIR", anHour)[2].Note; !strings.Contains(note, "26 December 2026, 17:00 UTC") {
+	if note := story(later, anHour)[2].Note; !strings.Contains(note, "26 December 2026, 17:00 UTC") {
 		t.Errorf("the time is not counted from the order: %s", note)
 	}
 	none := c
 	none.Order = nil
-	if steps := story(none, "FAIR", anHour); !strings.Contains(steps[1].Note, "starts once there is an order") {
+	if steps := story(none, anHour); !strings.Contains(steps[1].Note, "starts once there is an order") {
 		t.Errorf("a freeze with no order has no date yet: %+v", steps)
 	}
-	if steps := story(ended(c, contract.Unanswered), "FAIR", anHour); !strings.Contains(steps[len(steps)-1].Note, "did not answer") {
+	if steps := story(ended(c, contract.Unanswered), anHour); !strings.Contains(steps[len(steps)-1].Note, "did not answer") {
 		t.Errorf("got %+v", steps)
 	}
 }

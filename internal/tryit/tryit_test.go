@@ -87,7 +87,7 @@ func TestAnUnknownActionIsRefused(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := (&Story{cast: cast}).Do(context.Background(), "clawback"); err == nil {
+	if _, err := (&Story{cast: cast}).Do(context.Background(), "dance"); err == nil {
 		t.Error("an action that does not exist went through")
 	}
 }
@@ -97,9 +97,7 @@ type frozen struct{ Rules }
 
 func (frozen) CaseCount(context.Context) (uint64, error)           { return 1, nil }
 func (frozen) Case(context.Context, uint64) (contract.Case, error) { return contract.Case{}, nil }
-func (frozen) Holding(context.Context, string) (trustline.Holding, error) {
-	return trustline.Holding{Balance: 90 * unit}, nil
-}
+func (frozen) Balance(context.Context, string) (int64, error)      { return 90 * unit, nil }
 func (frozen) Trustline(context.Context, string) (trustline.State, error) {
 	return trustline.Limited, nil
 }

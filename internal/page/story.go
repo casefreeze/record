@@ -23,7 +23,7 @@ type Step struct {
 }
 
 // story tells what happened in a case, in order. It uses only what the contract keeps.
-func story(c read.Case, token string, answerTime uint64) []Step {
+func story(c read.Case, answerTime uint64) []Step {
 	steps := []Step{{
 		What: "The account was frozen", When: moment(c.OpenedAt), Document: &c.Reason,
 		Note: "One of the issuer's officers opened the case and gave a reason.",
@@ -52,10 +52,6 @@ func story(c read.Case, token string, answerTime uint64) []Step {
 	}
 	if c.Decision != nil {
 		steps = append(steps, Step{What: "The reviewer answered", Document: c.Decision, Note: answer(c)})
-	}
-	if c.Taken > 0 {
-		steps = append(steps, Step{What: units(c.Taken) + " " + token + " taken back",
-			Note: "Two officers agreed to it. This is the total for the case so far."})
 	}
 	if c.Ending != contract.Open {
 		steps = append(steps, Step{What: "The case was closed", When: moment(c.ClosedAt), Note: endings[c.Ending]})

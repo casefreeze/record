@@ -61,7 +61,7 @@ type Network interface {
 type Rules interface {
 	CaseCount(ctx context.Context) (uint64, error)
 	Case(ctx context.Context, id uint64) (contract.Case, error)
-	Holding(ctx context.Context, holder string) (trustline.Holding, error)
+	Balance(ctx context.Context, holder string) (int64, error)
 	Trustline(ctx context.Context, holder string) (trustline.State, error)
 	Writer(keys ...*keypair.Full) Writer
 }
@@ -125,7 +125,6 @@ func Start(ctx context.Context, network Network, example string, say func(string
 		Reviewer:        cast.Reviewer.Address(),
 		EmergencyWindow: 72 * time.Hour,
 		Cooldown:        168 * time.Hour,
-		Notice:          24 * time.Hour,
 		AnswerTime:      336 * time.Hour,
 	}, example, func(step setup.Step) { say("Done: " + string(step)) })
 	if err != nil {
@@ -261,11 +260,11 @@ type View struct {
 func (s *Story) View(ctx context.Context) (View, error) {
 	view := View{Contract: s.address}
 	holder := s.cast.Holder.Address()
-	holding, err := s.rules.Holding(ctx, holder)
+	balance, err := s.rules.Balance(ctx, holder)
 	if err != nil {
 		return View{}, err
 	}
-	view.Balance = holding.Balance / unit
+	view.Balance = balance / unit
 	state, err := s.rules.Trustline(ctx, holder)
 	if err != nil {
 		return View{}, err
