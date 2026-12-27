@@ -1,0 +1,29 @@
+{{define "title"}}Try it yourself - CaseFreeze{{end}}
+{{define "main"}}
+<section class="top">
+<h1>You are the frozen holder</h1>
+<p>Get some made-up tokens, watch them get frozen, and appeal. Every step really happens, on Stellar's test network, under your own copy of the rules.</p>
+</section>
+<section class="play" data-example="{{.Record.Contract}}">
+<p class="small">No real money, no account, nothing to install. The keys are made in this tab and are gone when you close it, so you play the officers and the reviewer too.</p>
+<div class="wallet" hidden>
+<p><span class="balance"></span> <span class="state"></span></p>
+<p><a class="contract" target="_blank" rel="noopener">Your copy of the rules, on an explorer</a></p>
+</div>
+<p class="ask" aria-live="polite">Loading the program, about 4 MB.</p>
+<div class="buttons">
+<button type="button" data-action="start" hidden>Start</button>
+<button type="button" data-action="send" hidden>Send 10 DEMO</button>
+<button type="button" data-action="freeze" hidden>Officer 1: freeze the account</button>
+<button type="button" data-action="confirm" hidden>Officer 2: add an order</button>
+<button type="button" data-action="appeal" hidden>Appeal</button>
+<button type="button" data-action="accept" hidden>Reviewer: the freeze was wrong</button>
+<button type="button" data-action="keep" hidden>Reviewer: the freeze was right</button>
+</div>
+<p class="busy" role="status" hidden></p>
+<ol class="story log" aria-label="What has happened, newest first" aria-live="polite"></ol>
+<noscript><p>This page needs JavaScript. The <a href="../">record</a> does not.</p></noscript>
+</section>
+<script src="wasm_exec.js"></script>
+<script src="{{.Root}}try.js"></script>
+{{end}}

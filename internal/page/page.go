@@ -53,9 +53,10 @@ var helpers = template.FuncMap{
 }
 
 // Write writes the list and one page for each case into dir, and what was found around the rules, both
-// on the list and as outside.json for the next reading. A note, if given, heads every page.
-func Write(dir string, record read.Record, report outside.Report, note string) error {
-	list := map[string]any{"Root": "./", "Record": record, "Note": note, "Outside": report}
+// on the list and as outside.json for the next reading. A note, if given, heads every page. With tryIt,
+// the list links to a page where a visitor can walk through a freeze, which is written too.
+func Write(dir string, record read.Record, report outside.Report, note string, tryIt bool) error {
+	list := map[string]any{"Root": "./", "Record": record, "Note": note, "Outside": report, "Try": tryIt}
 	if err := write(dir, "index.html", "list.html", list); err != nil {
 		return err
 	}
@@ -63,6 +64,13 @@ func Write(dir string, record read.Record, report outside.Report, note string) e
 		data := map[string]any{"Root": "../../", "Record": record, "Note": note, "Case": c,
 			"Story": story(c, record.Token, record.Rules.AnswerTime), "Around": during(report, c)}
 		if err := write(dir, fmt.Sprintf("case/%d/index.html", c.ID), "case.html", data); err != nil {
+			return err
+		}
+	}
+	if tryIt {
+		// No note here: the page is not the record, and says itself what it is.
+		data := map[string]any{"Root": "../", "Record": record, "Note": "", "Live": true}
+		if err := write(dir, "try/index.html", "try.html", data); err != nil {
 			return err
 		}
 	}

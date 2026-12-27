@@ -13,8 +13,8 @@
 {{with .Note}}<p class="note">{{.}}</p>
 {{end}}<main id="main">{{template "main" .}}</main>
 <footer>
-<p>Read from the network on {{date .Record.At}}. Anything after that is not here yet.</p>
-<p><a href="https://github.com/casefreeze">Code</a></p>
+{{if not .Live}}<p>Read from the network on {{date .Record.At}}. Anything after that is not here yet.</p>
+{{end}}<p><a href="https://github.com/casefreeze">Code</a></p>
 </footer>
 </body>
 </html>

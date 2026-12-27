@@ -8,5 +8,7 @@
 - [~] 3.3 Warnings: what was done around the rules, with or without a case, is shown (27 December 2026). Incomplete
       freezes and overdue appeals are not flagged yet
 - [x] 3.5 Shows the reviewer's time to answer an appeal (27 December 2026)
+- [x] 3.6 Try it yourself: a page where a visitor is the holder, gets frozen and appeals, all on testnet from their own
+      browser (27 December 2026)
 - [x] 3.4 Host it: example cases at https://casefreeze.github.io/record/, read again daily (26 December 2026)
 

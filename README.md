@@ -19,7 +19,27 @@ ended.
 one lifted by two officers, one appeal won, one refused, one not answered yet and one taken back early. It also shows one account the issuer froze with no case. It is read
 again once a day.
 
-## Try it
+## Try it yourself
+
+**[casefreeze.github.io/record/try](https://casefreeze.github.io/record/try/)**: you get made-up tokens, an officer
+freezes them, you try to send and are refused, you appeal, and you answer as the reviewer. Nothing to install.
+
+Every step is a real call on Stellar testnet. The page makes new accounts for each visit and sets up a rules contract
+of its own, running the same code as the example cases. The keys stay in the tab and are gone when it closes, so the
+visitor plays every part and nobody else holds a key to it. It downloads about 4 MB the first time, and starting
+takes about a minute.
+
+The page is the Go program in `cmd/try`, built for the browser:
+
+```sh
+go run . -contract C... -try
+bash scripts/build-try.sh
+cd public && python3 -m http.server
+```
+
+To run the same story without a browser: `CASEFREEZE_EXAMPLE=C... go test -run Testnet -v ./internal/tryit`
+
+## Make the record
 
 You need [Go](https://go.dev/dl/) and the address of a [case rules contract](https://github.com/casefreeze/contracts)
 on Stellar testnet. No key and no account.

@@ -26,3 +26,10 @@ dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr
 summary{cursor:pointer;padding-block:8px}code{overflow-wrap:anywhere;font-size:15px}
 footer{border-top:1px solid var(--line);padding-block:24px 40px;color:var(--soft);font-size:15px}
 @media(max-width:640px){.cases a{display:block}}
+.small{color:var(--soft);font-size:15px}
+.wallet{margin:14px 0;padding:14px 18px;border:2px solid var(--line);border-radius:12px;max-width:66ch}.wallet p{margin:0}
+.balance{font-size:30px;font-weight:700}.frozen .wallet{background:var(--ice);border-color:var(--mark);color:#0a2129}
+.buttons{display:flex;flex-wrap:wrap;gap:12px}
+button{font:inherit;font-weight:700;padding:11px 20px;border:2px solid var(--mark);border-radius:8px;background:transparent;color:inherit;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}button:focus-visible{outline:3px solid var(--mark);outline-offset:3px}button[data-action=start]{background:var(--deep);color:var(--ice)}
+.log li.refused::before{background:#c2410c}
