@@ -16,7 +16,7 @@ ended.
 ## See it
 
 **[casefreeze.github.io/record](https://casefreeze.github.io/record/)** shows made-up example cases on Stellar testnet:
-one lifted by two officers, one appeal won, one refused, one not answered yet and one taken back early. It is read
+one lifted by two officers, one appeal won, one refused, one not answered yet and one taken back early. It also shows one account the issuer froze with no case. It is read
 again once a day.
 
 ## Try it
