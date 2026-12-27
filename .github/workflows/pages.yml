@@ -20,7 +20,7 @@ env:
   # The example cases, made by scripts/testnet-demo.sh in the kit. Testnet is reset now and then, and the
   # contract's storage runs out 90 days after the last change: then the build fails, the published pages
   # stay as they were, and a new contract goes here.
-  CONTRACT: CDO22UFM5VGBSYGITQE6X2IMBVMH5V3OI5VI53PCKM2ICH3PWRLVPIDH
+  CONTRACT: CBCMAMJOST47EOO7QYYRLLVD556P77TOZ7T7PREF25HSPAHT2AK4BRGQ
 
 jobs:
   build:
