@@ -3,10 +3,13 @@ package read
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/casefreeze/kit/contract"
+	"github.com/casefreeze/kit/trustline"
+	"github.com/casefreeze/kit/watch"
 )
 
 // fake answers from memory, and fails at the call named in failAt.
@@ -25,15 +28,22 @@ func (f fake) fail(call string) error {
 }
 
 func (f fake) Config(context.Context) (contract.Config, error) {
-	return contract.Config{Reviewer: "GREVIEWER"}, f.fail("config")
+	return contract.Config{Reviewer: "GREVIEWER", AnswerTime: 100}, f.fail("config")
 }
 func (f fake) TokenCode(context.Context) (string, error) { return "FAIR", f.fail("token") }
 func (f fake) Issuer(context.Context) (string, error)    { return "GISSUER", f.fail("issuer") }
 func (f fake) CaseCount(context.Context) (uint64, error) {
 	return uint64(len(f.cases)), f.fail("count")
 }
-func (f fake) Bypassed(_ context.Context, holder string) (bool, error) {
-	return holder == "second", f.fail("bypassed")
+
+// Trustline says that the second holder can send and the third was only half frozen.
+func (f fake) Trustline(_ context.Context, holder string) (trustline.State, error) {
+	states := map[string]trustline.State{"second": trustline.Authorized, "third": trustline.Limited}
+	state, ok := states[holder]
+	if !ok {
+		state = trustline.Revoked
+	}
+	return state, f.fail("trustline")
 }
 func (f fake) LedgerTime(context.Context) (uint64, error) { return 1_800_000_000, f.fail("time") }
 func (f fake) Case(_ context.Context, id uint64) (contract.Case, error) {
@@ -55,8 +65,11 @@ func TestAll(t *testing.T) {
 	if len(record.Cases) != 3 || record.Cases[0].ID != 3 || record.Cases[0].Holder != "third" || record.Cases[2].ID != 1 {
 		t.Errorf("the cases are not newest first: %+v", record.Cases)
 	}
-	if !record.Cases[1].Bypassed || record.Cases[0].Bypassed || record.Cases[2].Bypassed {
-		t.Errorf("only the second case was gone around: %+v", record.Cases)
+	// Newest first: the third holder, then the second, then the first, whose case is closed.
+	for i, want := range [][]watch.Warning{{watch.Incomplete, watch.Expired}, {watch.Bypassed, watch.Expired}, nil} {
+		if got := record.Cases[i].Warnings; !slices.Equal(got, want) {
+			t.Errorf("case %d has the warnings %q, want %q", record.Cases[i].ID, got, want)
+		}
 	}
 	if record.Open() != 2 {
 		t.Errorf("open is %d, want 2", record.Open())
@@ -76,9 +89,25 @@ func TestNoCasesIsFine(t *testing.T) {
 	}
 }
 
+// The time the reviewer has comes from the rules, and is measured by the network's clock.
+func TestAnAppealNobodyAnswered(t *testing.T) {
+	said := &contract.Fingerprint{1}
+	for waited, overdue := range map[uint64]bool{99: false, 100: true} {
+		at := 1_800_000_000 - waited
+		from := fake{cases: []contract.Case{{Holder: "first", Order: said, OrderedAt: at, Appeal: said, AppealedAt: at}}}
+		record, err := All(context.Background(), "CRULES", from)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := record.Cases[0].Warned(watch.AnswerOverdue); got != overdue {
+			t.Errorf("waited %d: overdue is %v", waited, got)
+		}
+	}
+}
+
 // TestAnyFailedReadFailsAll: a case we could not read must never be left out without a word.
 func TestAnyFailedReadFailsAll(t *testing.T) {
-	for _, call := range []string{"time", "config", "token", "issuer", "count", "case"} {
+	for _, call := range []string{"time", "config", "token", "issuer", "count", "case", "trustline"} {
 		record, err := All(context.Background(), "CRULES", fake{cases: make([]contract.Case, 2), failAt: call})
 		if !errors.Is(err, errDown) {
 			t.Errorf("%s failed, and the error is %v", call, err)

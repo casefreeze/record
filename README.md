@@ -67,6 +67,8 @@ If the earlier report cannot be read, no pages are written. One that is not ther
 - The rules the cases follow: how long a freeze lasts without a second officer, and the notice before tokens can be
   taken back.
 - The officers, the reviewer and the issuer, with links to look them up.
+- **What needs attention.** An appeal whose time for an answer has passed, so anyone can release the holder, and a
+  freeze that is not complete, so offers made before it can still be taken.
 - **What was done around the rules.** An account frozen with no case, one let go while its case said frozen, and tokens
   taken back outside a case, each with a link to the transaction. An open case whose account can send again says so.
 

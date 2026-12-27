@@ -10,6 +10,7 @@ import (
 
 	"github.com/casefreeze/kit/contract"
 	"github.com/casefreeze/kit/history"
+	"github.com/casefreeze/kit/watch"
 
 	"github.com/casefreeze/record/internal/outside"
 	"github.com/casefreeze/record/internal/read"
@@ -298,11 +299,37 @@ func TestAnAppealAndItsTimeLimit(t *testing.T) {
 
 func TestACaseSomeoneWentAround(t *testing.T) {
 	c := ordered()
-	c.Bypassed = true
+	c.Warnings = []watch.Warning{watch.Bypassed}
 	dir := written(t, "FAIR", c)
 	for _, file := range []string{"index.html", "case/1/index.html"} {
 		if !strings.Contains(contents(t, dir, file), "someone went around the case") {
 			t.Errorf("%s does not say so", file)
+		}
+	}
+}
+
+// An appeal whose time has passed must not read as if the freeze simply stands, and a half-done freeze
+// must be said on the list and on the case.
+func TestWhatNeedsAttentionIsSaid(t *testing.T) {
+	late := appealed()
+	late.Warnings = []watch.Warning{watch.AnswerOverdue}
+	half := ordered()
+	half.ID, half.Warnings = 2, []watch.Warning{watch.Incomplete}
+	fine := appealed()
+	fine.ID, fine.Warnings = 3, []watch.Warning{watch.AppealWaiting}
+	dir := written(t, "FAIR", late, half, fine)
+	for file, says := range map[string][2]bool{
+		"index.html":        {true, true},
+		"case/1/index.html": {true, false},
+		"case/2/index.html": {false, true},
+		"case/3/index.html": {false, false},
+	} {
+		page := contents(t, dir, file)
+		if got := strings.Contains(page, "anyone can now release the account"); got != says[0] {
+			t.Errorf("%s says the answer is overdue: %v", file, got)
+		}
+		if got := strings.Contains(page, "This freeze is not complete"); got != says[1] {
+			t.Errorf("%s says the freeze is not complete: %v", file, got)
 		}
 	}
 }

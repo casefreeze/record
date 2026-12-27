@@ -4,9 +4,12 @@ package read
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/casefreeze/kit/contract"
+	"github.com/casefreeze/kit/trustline"
+	"github.com/casefreeze/kit/watch"
 )
 
 // Source is what has to be read. The kit's chain.Client is one.
@@ -16,17 +19,20 @@ type Source interface {
 	Issuer(ctx context.Context) (string, error)
 	CaseCount(ctx context.Context) (uint64, error)
 	Case(ctx context.Context, id uint64) (contract.Case, error)
-	Bypassed(ctx context.Context, holder string) (bool, error)
+	Trustline(ctx context.Context, holder string) (trustline.State, error)
 	LedgerTime(ctx context.Context) (uint64, error)
 }
 
-// Case is one case, its number, and whether someone has gone around it.
+// Case is one case, its number, and what needs attention about it.
 type Case struct {
 	ID uint64
 	contract.Case
-	// Bypassed means the case is open and the account can send all the same.
-	Bypassed bool
+	// Warnings is as the kit's watch command would say it. A closed case has none.
+	Warnings []watch.Warning
 }
+
+// Warned says whether the case has the warning.
+func (c Case) Warned(w watch.Warning) bool { return slices.Contains(c.Warnings, w) }
 
 // Record is every case of one token, newest first, and the rules they follow.
 type Record struct {
@@ -73,17 +79,11 @@ func All(ctx context.Context, address string, from Source) (Record, error) {
 		return Record{}, fmt.Errorf("the number of cases: %w", err)
 	}
 	for id := count; id > 0; id-- {
-		c, err := from.Case(ctx, id)
+		c, warnings, err := watch.Look(ctx, from, id, now, record.Rules.AnswerTime)
 		if err != nil {
 			return Record{}, fmt.Errorf("case %d: %w", id, err)
 		}
-		found := Case{ID: id, Case: c}
-		if c.Ending == contract.Open {
-			if found.Bypassed, err = from.Bypassed(ctx, c.Holder); err != nil {
-				return Record{}, fmt.Errorf("whether case %d was gone around: %w", id, err)
-			}
-		}
-		record.Cases = append(record.Cases, found)
+		record.Cases = append(record.Cases, Case{ID: id, Case: c, Warnings: warnings})
 	}
 	return record, nil
 }

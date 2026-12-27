@@ -32,6 +32,7 @@ var helpers = template.FuncMap{
 	"short":  func(address string) string { return address[:6] + "..." + address[len(address)-6:] },
 	"span":   span,
 	"now":    now,
+	"alert":  alert,
 	"open":   func(c read.Case) bool { return c.Ending == contract.Open },
 	"day":    func(seconds uint64) string { return moment(seconds).Format("2 January 2006") },
 	"hex":    func(f *contract.Fingerprint) string { return hex.EncodeToString(f[:]) },

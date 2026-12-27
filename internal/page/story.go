@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/casefreeze/kit/contract"
+	"github.com/casefreeze/kit/watch"
 
 	"github.com/casefreeze/record/internal/read"
 )
@@ -89,8 +90,11 @@ func now(c read.Case, at time.Time) string {
 			return "Closed. " + says
 		}
 		return "Closed."
-	case c.Bypassed:
+	case c.Warned(watch.Bypassed):
 		return "Open, but the account can send again: someone went around the case."
+	case c.Warned(watch.AnswerOverdue):
+		return "Open, but the reviewer did not answer the appeal in time, so anyone can now release the account " +
+			"with the contract's release_unanswered call."
 	case c.Order != nil:
 		return "Open, with an order. It stays open until two officers or an accepted appeal end it."
 	}
@@ -100,6 +104,15 @@ func now(c read.Case, at time.Time) string {
 		return "Open, with no order. The time limit for one passed on " + date(limit) + ", so anyone can end the case."
 	}
 	return "Open, with no order yet. The time limit for one is " + date(limit) + "."
+}
+
+// alert is what else is wrong with a case, beyond where it stands. It is empty if nothing is.
+func alert(c read.Case) string {
+	if c.Warned(watch.Incomplete) {
+		return "This freeze is not complete: the account cannot send, but offers it made before can still be taken. " +
+			"The issuer's own key has to finish it with a full revoke."
+	}
+	return ""
 }
 
 func moment(seconds uint64) time.Time {

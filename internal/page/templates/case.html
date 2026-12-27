@@ -4,7 +4,8 @@
 <p><a href="{{.Root}}">All {{.Record.Token}} cases</a></p>
 <h1>Case {{.Case.ID}}</h1>
 <p>{{now .Case .Record.At}}</p>
-</section>
+{{with alert .Case}}<p class="alert">{{.}}</p>
+{{end}}</section>
 <section>
 <h2>What happened</h2>
 <ol class="story">
