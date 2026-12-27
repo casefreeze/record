@@ -77,7 +77,7 @@ func TestStory(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			var got []string
 			notes := ""
-			for _, step := range story(tt.c, "FAIR") {
+			for _, step := range story(tt.c, "FAIR", anHour) {
 				got = append(got, step.What)
 				notes += step.Note + " "
 			}
@@ -104,7 +104,7 @@ func TestCourtAnswerNeverSaysWhichWay(t *testing.T) {
 }
 
 func TestMomentsNotKept(t *testing.T) {
-	for _, step := range story(taken(answered(), 1), "FAIR") {
+	for _, step := range story(taken(answered(), 1), "FAIR", anHour) {
 		known := step.What != "The reviewer answered" && !strings.Contains(step.What, "taken back")
 		if known == step.When.IsZero() {
 			t.Errorf("%s: the time is %v", step.What, step.When)
@@ -182,7 +182,7 @@ func written(t *testing.T, token string, cases ...read.Case) string {
 	t.Helper()
 	dir := t.TempDir()
 	record := read.Record{Contract: rules, Token: token, Issuer: issuer, Cases: cases, At: time.Unix(noon, 0).UTC(),
-		Rules: contract.Config{Officers: []string{officer, holder}, Reviewer: issuer, EmergencyWindow: 72 * anHour, Cooldown: 24 * anHour, Notice: 48 * anHour}}
+		Rules: contract.Config{Officers: []string{officer, holder}, Reviewer: issuer, EmergencyWindow: 72 * anHour, Cooldown: 24 * anHour, Notice: 48 * anHour, AnswerTime: 100 * anHour}}
 	if err := Write(dir, record, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -268,5 +268,18 @@ func TestNothingComesFromOtherSites(t *testing.T) {
 				t.Errorf("%s has %s", name, bad)
 			}
 		}
+	}
+}
+
+func TestAnAppealAndItsTimeLimit(t *testing.T) {
+	c := appealed()
+	if note := story(c, "FAIR", anHour)[2].Note; !strings.Contains(note, "26 December 2026, 15:00 UTC") {
+		t.Errorf("the page does not say when the answer is due: %s", note)
+	}
+	if note := story(court(c), "FAIR", anHour)[2].Note; strings.Contains(note, "time limit") {
+		t.Errorf("a court order waits for nobody: %s", note)
+	}
+	if steps := story(ended(c, contract.Unanswered), "FAIR", anHour); !strings.Contains(steps[len(steps)-1].Note, "did not answer") {
+		t.Errorf("got %+v", steps)
 	}
 }

@@ -2,7 +2,7 @@ module github.com/casefreeze/record
 
 go 1.26.0
 
-require github.com/casefreeze/kit v0.0.0-20261226074129-8ac63a934f97
+require github.com/casefreeze/kit v0.1.1-0.20261227101033-1ef2ff332898
 
 require (
 	github.com/cenkalti/backoff/v4 v4.3.0 // indirect

@@ -52,7 +52,7 @@ func Write(dir string, record read.Record, note string) error {
 		return err
 	}
 	for _, c := range record.Cases {
-		data := map[string]any{"Root": "../../", "Record": record, "Note": note, "Case": c, "Story": story(c, record.Token)}
+		data := map[string]any{"Root": "../../", "Record": record, "Note": note, "Case": c, "Story": story(c, record.Token, record.Rules.AnswerTime)}
 		if err := write(dir, fmt.Sprintf("case/%d/index.html", c.ID), "case.html", data); err != nil {
 			return err
 		}

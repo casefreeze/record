@@ -7,4 +7,4 @@
 - [x] 3.2 One page for each case: what happened, in order (26 December 2026)
 - [ ] 3.3 Warnings: bypassed, incomplete, appeal overdue
 - [x] 3.4 Host it: example cases at https://casefreeze.github.io/record/, read again daily (26 December 2026)
-
+- [x] 3.5 Shows the reviewer's time to answer an appeal (27 December 2026)
