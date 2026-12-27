@@ -94,7 +94,7 @@ func now(c read.Case, at time.Time) string {
 		return "Open, but the account can send again: someone went around the case."
 	case c.Warned(watch.AnswerOverdue):
 		return "Open, but the reviewer did not answer the appeal in time, so anyone can now release the account " +
-			"with the contract's release_unanswered call."
+			"with the kit's release-late command."
 	case c.Order != nil:
 		return "Open, with an order. It stays open until two officers or an accepted appeal end it."
 	}
