@@ -32,6 +32,9 @@ func (f fake) Issuer(context.Context) (string, error)    { return "GISSUER", f.f
 func (f fake) CaseCount(context.Context) (uint64, error) {
 	return uint64(len(f.cases)), f.fail("count")
 }
+func (f fake) Bypassed(_ context.Context, holder string) (bool, error) {
+	return holder == "second", f.fail("bypassed")
+}
 func (f fake) LedgerTime(context.Context) (uint64, error) { return 1_800_000_000, f.fail("time") }
 func (f fake) Case(_ context.Context, id uint64) (contract.Case, error) {
 	if id == 0 || id > uint64(len(f.cases)) {
@@ -51,6 +54,9 @@ func TestAll(t *testing.T) {
 	}
 	if len(record.Cases) != 3 || record.Cases[0].ID != 3 || record.Cases[0].Holder != "third" || record.Cases[2].ID != 1 {
 		t.Errorf("the cases are not newest first: %+v", record.Cases)
+	}
+	if !record.Cases[1].Bypassed || record.Cases[0].Bypassed || record.Cases[2].Bypassed {
+		t.Errorf("only the second case was gone around: %+v", record.Cases)
 	}
 	if record.Open() != 2 {
 		t.Errorf("open is %d, want 2", record.Open())

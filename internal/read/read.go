@@ -16,13 +16,16 @@ type Source interface {
 	Issuer(ctx context.Context) (string, error)
 	CaseCount(ctx context.Context) (uint64, error)
 	Case(ctx context.Context, id uint64) (contract.Case, error)
+	Bypassed(ctx context.Context, holder string) (bool, error)
 	LedgerTime(ctx context.Context) (uint64, error)
 }
 
-// Case is one case and its number.
+// Case is one case, its number, and whether someone has gone around it.
 type Case struct {
 	ID uint64
 	contract.Case
+	// Bypassed means the case is open and the account can send all the same.
+	Bypassed bool
 }
 
 // Record is every case of one token, newest first, and the rules they follow.
@@ -74,7 +77,13 @@ func All(ctx context.Context, address string, from Source) (Record, error) {
 		if err != nil {
 			return Record{}, fmt.Errorf("case %d: %w", id, err)
 		}
-		record.Cases = append(record.Cases, Case{ID: id, Case: c})
+		found := Case{ID: id, Case: c}
+		if c.Ending == contract.Open {
+			if found.Bypassed, err = from.Bypassed(ctx, c.Holder); err != nil {
+				return Record{}, fmt.Errorf("whether case %d was gone around: %w", id, err)
+			}
+		}
+		record.Cases = append(record.Cases, found)
 	}
 	return record, nil
 }

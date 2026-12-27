@@ -16,7 +16,13 @@
 </li>
 {{end}}</ol>
 </section>
-<section>
+{{with .Around}}<section>
+<h2>Someone went around the rules in this case</h2>
+<ul class="people">
+{{range .}}<li>{{at .At}}: this account {{done . $.Record.Token}}. <a href="https://stellar.expert/explorer/testnet/tx/{{.Tx}}">See the transaction</a></li>
+{{end}}</ul>
+</section>
+{{end}}<section>
 <h2>What a fingerprint is</h2>
 <p>The documents are private, so they are not on the network. Only a fingerprint of each one is. If you have the document, you can check that it is the same one. This page cannot tell you what it says, or if it is true.</p>
 </section>

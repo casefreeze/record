@@ -34,7 +34,8 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Read the cases and write the pages
-        run: go run . -contract "$CONTRACT" -note "These are made-up example cases, to show what a record looks like. No real person was frozen."
+        # -earlier carries on what was found around the rules, which leaves the network's log after a week.
+        run: go run . -contract "$CONTRACT" -earlier https://casefreeze.github.io/record/outside.json -note "These are made-up example cases, to show what a record looks like. No real person was frozen."
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: public

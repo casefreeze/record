@@ -9,7 +9,9 @@ import (
 	"time"
 
 	"github.com/casefreeze/kit/contract"
+	"github.com/casefreeze/kit/history"
 
+	"github.com/casefreeze/record/internal/outside"
 	"github.com/casefreeze/record/internal/read"
 )
 
@@ -143,7 +145,7 @@ func TestANoteHeadsEveryPage(t *testing.T) {
 	dir := t.TempDir()
 	record := read.Record{Contract: rules, Token: "FAIR", Issuer: issuer, Cases: []read.Case{opened()},
 		At: time.Unix(noon, 0).UTC(), Rules: contract.Config{Reviewer: issuer}}
-	if err := Write(dir, record, "Examples <b>only</b>."); err != nil {
+	if err := Write(dir, record, outside.Report{}, "Examples <b>only</b>."); err != nil {
 		t.Fatal(err)
 	}
 	for _, file := range []string{"index.html", "case/1/index.html"} {
@@ -183,7 +185,7 @@ func written(t *testing.T, token string, cases ...read.Case) string {
 	dir := t.TempDir()
 	record := read.Record{Contract: rules, Token: token, Issuer: issuer, Cases: cases, At: time.Unix(noon, 0).UTC(),
 		Rules: contract.Config{Officers: []string{officer, holder}, Reviewer: issuer, EmergencyWindow: 72 * anHour, Cooldown: 24 * anHour, Notice: 48 * anHour, AnswerTime: 100 * anHour}}
-	if err := Write(dir, record, ""); err != nil {
+	if err := Write(dir, record, outside.Report{Since: noon - anHour, Until: noon}, ""); err != nil {
 		t.Fatal(err)
 	}
 	return dir
@@ -203,8 +205,8 @@ func TestPages(t *testing.T) {
 	second.ID = 2
 	dir := written(t, "FAIR", second, opened())
 	for file, wants := range map[string][]string{
-		"index.html": {"Every freeze of FAIR", "<b>2</b> cases so far, <b>1</b> open", `href="case/2/"`, "Opened 26 December 2026", "3 days", "1 day", "2 days",
-			"testnet/contract/" + rules, "testnet/account/" + issuer, "test network", "Read from the network on 26 December 2026, 12:00 UTC"},
+		"index.html": {"Freezes of FAIR", "<b>2</b> cases so far, <b>1</b> open", `href="case/2/"`, "Opened 26 December 2026", "3 days", "1 day", "2 days",
+			"testnet/contract/" + rules, "testnet/account/" + issuer, "Nothing was found", "from 26 December 2026, 11:00 UTC", "100 hours", "test network", "Read from the network on 26 December 2026, 12:00 UTC"},
 		"case/1/index.html": {"The account was frozen", "aa00000000", "testnet/account/" + holder, "This page cannot tell you what it says"},
 		"case/2/index.html": {"won the appeal", "dd00000000", `datetime="2026-12-26T14:00:00Z"`},
 	} {
@@ -281,5 +283,46 @@ func TestAnAppealAndItsTimeLimit(t *testing.T) {
 	}
 	if steps := story(ended(c, contract.Unanswered), "FAIR", anHour); !strings.Contains(steps[len(steps)-1].Note, "did not answer") {
 		t.Errorf("got %+v", steps)
+	}
+}
+
+func TestACaseSomeoneWentAround(t *testing.T) {
+	c := ordered()
+	c.Bypassed = true
+	dir := written(t, "FAIR", c)
+	for _, file := range []string{"index.html", "case/1/index.html"} {
+		if !strings.Contains(contents(t, dir, file), "someone went around the case") {
+			t.Errorf("%s does not say so", file)
+		}
+	}
+}
+
+func TestWhatWasDoneAroundTheRules(t *testing.T) {
+	tx := strings.Repeat("cd", 32)
+	report := outside.Report{Contract: rules, Since: noon, Until: noon + 9*anHour, Gaps: []outside.Gap{{From: noon + anHour, To: noon + 2*anHour}},
+		Found: []outside.Finding{
+			{Kind: history.Taken, Account: issuer, Amount: 5 * oneToken, At: noon + 4*anHour, Tx: tx},
+			{Kind: history.Allowed, Account: holder, At: noon + 3*anHour, Tx: tx},
+			{Kind: history.Stopped, Account: officer, At: noon + 2*anHour, Tx: tx},
+		}}
+	dir := t.TempDir()
+	record := read.Record{Contract: rules, Token: "FAIR", Issuer: issuer, Cases: []read.Case{opened()}, At: time.Unix(noon, 0).UTC(), Rules: contract.Config{Reviewer: issuer}}
+	if err := Write(dir, record, report, ""); err != nil {
+		t.Fatal(err)
+	}
+	for file, wants := range map[string][]string{
+		"index.html": {"had 5 FAIR taken back, not through a case", "was allowed to send FAIR again", "was stopped from sending FAIR, with no case",
+			"testnet/tx/" + tx, "Nobody looked from 26 December 2026, 13:00 UTC"},
+		"case/1/index.html": {"Someone went around the rules", "was allowed to send FAIR again"},
+		"outside.json":      {`"kind":"allowed"`, `"contract":"` + rules + `"`},
+	} {
+		for _, want := range wants {
+			if !strings.Contains(contents(t, dir, file), want) {
+				t.Errorf("%s does not have %q", file, want)
+			}
+		}
+	}
+	if strings.Contains(contents(t, dir, "case/1/index.html"), "taken back, not through") {
+		t.Error("another account's finding is on the case page")
 	}
 }

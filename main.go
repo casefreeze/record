@@ -10,6 +10,7 @@ import (
 
 	"github.com/casefreeze/kit/chain"
 
+	"github.com/casefreeze/record/internal/outside"
 	"github.com/casefreeze/record/internal/page"
 	"github.com/casefreeze/record/internal/read"
 )
@@ -22,24 +23,35 @@ func main() {
 	rpc := flag.String("rpc", chain.TestnetRPC, "Stellar testnet RPC server to read from")
 	out := flag.String("out", "public", "folder to write the pages to")
 	note := flag.String("note", "", "a sentence to put at the top of every page")
+	earlier := flag.String("earlier", "", "address or file of the outside.json published last time, to carry it on")
 	flag.Parse()
-	if err := run(*rpc, *contract, *out, *note); err != nil {
+	if err := run(*rpc, *contract, *out, *note, *earlier); err != nil {
 		fmt.Fprintln(os.Stderr, "record:", err)
 		os.Exit(1)
 	}
 }
 
 // run reads everything before it writes anything, so a failed read leaves the old pages as they were.
-func run(rpc, contract, out, note string) error {
+func run(rpc, contract, out, note, earlier string) error {
 	client, err := chain.New(rpc, contract)
 	if err != nil {
 		return err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeToRead)
 	defer cancel()
+	before, err := outside.Load(ctx, earlier)
+	if err != nil {
+		return err
+	}
+	// The token's log is read before the cases, so that a freeze made while this runs has its case.
+	log, err := client.Changes(ctx)
+	if err != nil {
+		return fmt.Errorf("could not read what was done to the token: %w", err)
+	}
 	record, err := read.All(ctx, contract, client)
 	if err != nil {
 		return fmt.Errorf("could not read %w", err)
 	}
-	return page.Write(out, record, note)
+	report := outside.Merge(before, contract, log, outside.Find(log.Changes, record.Cases))
+	return page.Write(out, record, report, note)
 }

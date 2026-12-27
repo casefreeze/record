@@ -83,6 +83,8 @@ func now(c read.Case, at time.Time) string {
 			return "Closed. " + says
 		}
 		return "Closed."
+	case c.Bypassed:
+		return "Open, but the account can send again: someone went around the case."
 	case c.Order != nil:
 		return "Open, with an order. It stays open until two officers or an accepted appeal end it."
 	}

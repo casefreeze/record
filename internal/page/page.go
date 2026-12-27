@@ -4,6 +4,7 @@ package page
 import (
 	"embed"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"io/fs"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/casefreeze/kit/contract"
 
+	"github.com/casefreeze/record/internal/outside"
 	"github.com/casefreeze/record/internal/read"
 )
 
@@ -21,14 +23,19 @@ import (
 var files embed.FS
 
 var helpers = template.FuncMap{
-	"date":  date,
-	"short": func(address string) string { return address[:6] + "..." + address[len(address)-6:] },
-	"span":  span,
-	"now":   now,
-	"open":  func(c read.Case) bool { return c.Ending == contract.Open },
-	"day":   func(seconds uint64) string { return moment(seconds).Format("2 January 2006") },
-	"hex":   func(f *contract.Fingerprint) string { return hex.EncodeToString(f[:]) },
-	"iso":   func(t time.Time) string { return t.Format(time.RFC3339) },
+	"date":   date,
+	"at":     func(seconds uint64) string { return date(moment(seconds)) },
+	"units":  units,
+	"done":   done,
+	"named":  named,
+	"linked": linked,
+	"short":  func(address string) string { return address[:6] + "..." + address[len(address)-6:] },
+	"span":   span,
+	"now":    now,
+	"open":   func(c read.Case) bool { return c.Ending == contract.Open },
+	"day":    func(seconds uint64) string { return moment(seconds).Format("2 January 2006") },
+	"hex":    func(f *contract.Fingerprint) string { return hex.EncodeToString(f[:]) },
+	"iso":    func(t time.Time) string { return t.Format(time.RFC3339) },
 	"count": func(n int, one, many string) string {
 		if n == 1 {
 			return "1 " + one
@@ -45,17 +52,26 @@ var helpers = template.FuncMap{
 	},
 }
 
-// Write writes the list and one page for each case into dir. A note, if given, heads every page.
-func Write(dir string, record read.Record, note string) error {
-	list := map[string]any{"Root": "./", "Record": record, "Note": note}
+// Write writes the list and one page for each case into dir, and what was found around the rules, both
+// on the list and as outside.json for the next reading. A note, if given, heads every page.
+func Write(dir string, record read.Record, report outside.Report, note string) error {
+	list := map[string]any{"Root": "./", "Record": record, "Note": note, "Outside": report}
 	if err := write(dir, "index.html", "list.html", list); err != nil {
 		return err
 	}
 	for _, c := range record.Cases {
-		data := map[string]any{"Root": "../../", "Record": record, "Note": note, "Case": c, "Story": story(c, record.Token, record.Rules.AnswerTime)}
+		data := map[string]any{"Root": "../../", "Record": record, "Note": note, "Case": c,
+			"Story": story(c, record.Token, record.Rules.AnswerTime), "Around": during(report, c)}
 		if err := write(dir, fmt.Sprintf("case/%d/index.html", c.ID), "case.html", data); err != nil {
 			return err
 		}
+	}
+	raw, err := json.Marshal(report)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(dir, "outside.json"), raw, 0o644); err != nil {
+		return err
 	}
 	static, err := fs.ReadDir(files, "static")
 	if err != nil {
