@@ -87,7 +87,7 @@ func now(c read.Case, at time.Time) string {
 		}
 		return "Closed."
 	case c.Warned(watch.Bypassed):
-		return "Open, but the account can send again: someone went around the case."
+		return "Open, but the account's trustline is authorized, so it can send again."
 	case c.Warned(watch.AnswerOverdue):
 		return "Open, but the reviewer did not answer the appeal in time, so anyone can now release the account " +
 			"with the kit's release-late command."

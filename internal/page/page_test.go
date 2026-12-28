@@ -294,13 +294,17 @@ func TestAnAppealAndItsTimeLimit(t *testing.T) {
 	}
 }
 
-func TestACaseSomeoneWentAround(t *testing.T) {
+func TestAnOpenCaseWhoseAccountCanSend(t *testing.T) {
 	c := ordered()
 	c.Warnings = []watch.Warning{watch.Bypassed}
 	dir := written(t, "FAIR", c)
 	for _, file := range []string{"index.html", "case/1/index.html"} {
-		if !strings.Contains(contents(t, dir, file), "someone went around the case") {
+		got := contents(t, dir, file)
+		if !strings.Contains(got, "trustline is authorized") {
 			t.Errorf("%s does not say so", file)
+		}
+		if strings.Contains(got, "went around the case") {
+			t.Errorf("%s says how it happened, which the page cannot know", file)
 		}
 	}
 }
