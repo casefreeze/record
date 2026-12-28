@@ -62,6 +62,10 @@ go run . -contract C... -earlier https://example.org/record/outside.json
 One of the two has to be given. If the earlier report is missing, empty, broken or for another contract, the run
 stops and no pages are written. `-new-history` also refuses to write over an `outside.json` in the folder it writes to.
 
+The RPC server has to publish the events of ordinary transactions, not only of contracts. Without them a freeze made
+with the issuer's key leaves no trace, so the run stops when it finds no fee event near the start or the end of what
+the server keeps. Finding them there does not show that every ledger in between is complete.
+
 ## What it shows
 
 - Every case, newest first, and how many are open.

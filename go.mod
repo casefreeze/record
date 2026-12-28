@@ -3,7 +3,7 @@ module github.com/casefreeze/record
 go 1.26.0
 
 require (
-	github.com/casefreeze/kit v0.2.1-0.20261227193756-1e3b3ed89adc
+	github.com/casefreeze/kit v0.2.1-0.20261228101636-bc73b4cb3bdd
 	github.com/stellar/go-stellar-sdk v0.9.0
 )
 
