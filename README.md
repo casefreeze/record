@@ -1,6 +1,18 @@
-# CaseFreeze record
+# CaseFreeze record: public freeze records for Stellar tokens
 
-A public page showing every freeze case for a token: what happened, when, and who decided.
+[![Built for Stellar](https://img.shields.io/badge/built%20for-Stellar-000000?logo=stellar&logoColor=white)](https://stellar.org)
+[![Soroban](https://img.shields.io/badge/smart%20contract-Soroban-7B61FF)](https://developers.stellar.org/docs/build/smart-contracts/overview)
+![Go](https://img.shields.io/badge/written%20in-Go-00ADD8)
+[![CI](https://github.com/casefreeze/record/actions/workflows/ci.yml/badge.svg)](https://github.com/casefreeze/record/actions/workflows/ci.yml)
+[![Documentation](https://img.shields.io/badge/read-documentation-blue)](https://github.com/casefreeze/contracts/blob/main/docs/README.md)
+[![Try it](https://img.shields.io/badge/try%20it-in%20your%20browser-brightgreen)](https://casefreeze.github.io/record/try/)
+
+**Documentation:** [All documents](https://github.com/casefreeze/contracts/blob/main/docs/README.md) · [What a freeze does](https://github.com/casefreeze/contracts/blob/main/docs/FREEZES.md) · [Architecture](https://github.com/casefreeze/contracts/blob/main/docs/ARCHITECTURE.md) ·
+[Limitations](https://github.com/casefreeze/contracts/blob/main/docs/LIMITATIONS.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
+
+**Built for Stellar.** A public page showing every freeze case for a Stellar token: what happened, when, and who
+decided. Written in Go, it reads the cases from a [CaseFreeze](https://github.com/casefreeze/contracts) Soroban contract
+on Stellar testnet, with no key.
 
 ## The problem
 
