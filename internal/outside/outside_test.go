@@ -98,28 +98,34 @@ func TestLoad(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, from := range []string{web.URL + "/good", file} {
-		report, err := Load(context.Background(), from)
+		report, err := Load(context.Background(), from, "C1")
 		if err != nil || len(report.Found) != 1 {
 			t.Errorf("%s: %+v, %v", from, report, err)
 		}
 	}
+	// A report that is not there stops the run: it does not start a new history.
 	for _, from := range []string{"", web.URL + "/none", file + ".none"} {
-		if report, err := Load(context.Background(), from); err != nil || report != nil {
-			t.Errorf("%q: %+v, %v", from, report, err)
+		if report, err := Load(context.Background(), from, "C1"); err == nil {
+			t.Errorf("%q was read as a report: %+v", from, report)
 		}
 	}
 	for name, content := range map[string]string{
 		"not json": "<html>", "a link that is not one": strings.Replace(good, tx, "javascript:x", 1),
 		"a kind nobody knows": strings.Replace(good, "stopped", "eaten", 1),
+		"empty":               "", "nothing": "null", "no fields": "{}",
+		"another contract": strings.Replace(good, "C1", "C2", 1),
+		"no time":          strings.Replace(good, `"since":1,"until":2,`, "", 1),
+		"time backwards":   strings.Replace(good, `"since":1`, `"since":3`, 1),
+		"no list":          `{"contract":"C1","since":1,"until":2}`,
 	} {
 		if err := os.WriteFile(file, []byte(content), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := Load(context.Background(), file); err == nil {
+		if _, err := Load(context.Background(), file, "C1"); err == nil {
 			t.Errorf("%s was taken", name)
 		}
 	}
-	if _, err := Load(context.Background(), web.URL+"/broken"); err == nil {
+	if _, err := Load(context.Background(), web.URL+"/broken", "C1"); err == nil {
 		t.Error("a server that fails was read as there being nothing")
 	}
 }

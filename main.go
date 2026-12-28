@@ -3,9 +3,12 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/casefreeze/kit/chain"
@@ -24,25 +27,41 @@ func main() {
 	out := flag.String("out", "public", "folder to write the pages to")
 	note := flag.String("note", "", "a sentence to put at the top of every page")
 	earlier := flag.String("earlier", "", "address or file of the outside.json published last time, to carry it on")
+	newHistory := flag.Bool("new-history", false, "start a new history of what was done around the rules, instead of -earlier")
 	tryIt := flag.Bool("try", false, "also write the try-it-yourself page; build its program with scripts/build-try.sh")
 	flag.Parse()
-	if err := run(*rpc, *contract, *out, *note, *earlier, *tryIt); err != nil {
+	if err := run(*rpc, *contract, *out, *note, *earlier, *newHistory, *tryIt); err != nil {
 		fmt.Fprintln(os.Stderr, "record:", err)
 		os.Exit(1)
 	}
 }
 
 // run reads everything before it writes anything, so a failed read leaves the old pages as they were.
-func run(rpc, contract, out, note, earlier string, tryIt bool) error {
+// What was found around the rules leaves the network's log after a week, so a run either carries on an
+// earlier report or is told to start a history: it never starts one because a report was not there.
+func run(rpc, contract, out, note, earlier string, newHistory, tryIt bool) error {
+	if (earlier != "") == newHistory {
+		return errors.New("give either -earlier, with the outside.json published last time, or -new-history to start one")
+	}
+	if newHistory {
+		last := filepath.Join(out, "outside.json")
+		if _, err := os.Stat(last); err == nil {
+			return fmt.Errorf("%s is already there: carry it on with -earlier %s, or choose another -out", last, last)
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+	}
 	client, err := chain.New(rpc, contract)
 	if err != nil {
 		return err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeToRead)
 	defer cancel()
-	before, err := outside.Load(ctx, earlier)
-	if err != nil {
-		return err
+	var before *outside.Report
+	if !newHistory {
+		if before, err = outside.Load(ctx, earlier, contract); err != nil {
+			return err
+		}
 	}
 	// The token's log is read before the cases, so that a freeze made while this runs has its case.
 	log, err := client.Changes(ctx)

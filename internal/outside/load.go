@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"net/http"
 	"os"
 	"regexp"
@@ -24,22 +23,22 @@ var (
 	address = regexp.MustCompile(`^[A-Z2-7]{56,69}$`)
 )
 
-// Load reads the report published last time, from a web address or a file. There being none yet is not
-// an error. Anything else that goes wrong is, so that what was found is not quietly forgotten.
-func Load(ctx context.Context, from string) (*Report, error) {
-	if from == "" {
-		return nil, nil
-	}
+// Load reads the report published last time for this contract, from a web address or a file. It has to
+// be there and be one, so that what was found is not quietly forgotten.
+func Load(ctx context.Context, from, contract string) (*Report, error) {
 	raw, err := fetch(ctx, from)
 	if err != nil {
 		return nil, fmt.Errorf("the earlier report: %w", err)
 	}
-	if raw == nil {
-		return nil, nil
-	}
 	var report Report
 	if err := json.Unmarshal(raw, &report); err != nil {
 		return nil, fmt.Errorf("the earlier report is not one: %w", err)
+	}
+	if report.Contract != contract {
+		return nil, fmt.Errorf("the earlier report is for the contract %q, not %s", report.Contract, contract)
+	}
+	if report.Since == 0 || report.Until < report.Since || report.Found == nil {
+		return nil, errors.New("the earlier report does not say what time it covers and what it found")
 	}
 	for _, f := range report.Found {
 		known := f.Kind == history.Stopped || f.Kind == history.Allowed || f.Kind == history.Taken
@@ -50,14 +49,9 @@ func Load(ctx context.Context, from string) (*Report, error) {
 	return &report, nil
 }
 
-// fetch returns nil and no error when there is nothing there.
 func fetch(ctx context.Context, from string) ([]byte, error) {
 	if !strings.HasPrefix(from, "https://") && !strings.HasPrefix(from, "http://") {
-		raw, err := os.ReadFile(from)
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil, nil
-		}
-		return raw, err
+		return os.ReadFile(from)
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
@@ -70,11 +64,7 @@ func fetch(ctx context.Context, from string) ([]byte, error) {
 		return nil, err
 	}
 	defer response.Body.Close()
-	switch response.StatusCode {
-	case http.StatusNotFound:
-		return nil, nil
-	case http.StatusOK:
-	default:
+	if response.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("%s answered %s", from, response.Status)
 	}
 	raw, err := io.ReadAll(io.LimitReader(response.Body, limit+1))

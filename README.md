@@ -32,7 +32,7 @@ takes about a minute.
 The page is the Go program in `cmd/try`, built for the browser:
 
 ```sh
-go run . -contract C... -try
+go run . -contract C... -new-history -try
 bash scripts/build-try.sh
 cd public && python3 -m http.server
 ```
@@ -45,20 +45,22 @@ You need [Go](https://go.dev/dl/) and the address of a [case rules contract](htt
 on Stellar testnet. No key and no account.
 
 ```sh
-go run . -contract C...
+go run . -contract C... -new-history
 ```
 
 It reads every case and writes the pages to `public/`. Open `public/index.html`. `-note "..."` puts a sentence at the
 top of every page.
 
-It also writes `public/outside.json`, what it found around the rules. Give the address or file of the last one with
-`-earlier`, so that nothing is forgotten when it leaves the network's log. Run it at least every few days:
+It also writes `public/outside.json`, what it found around the rules. `-new-history` is for the first run only. From
+then on, give the address or file of the last one with `-earlier`, so that nothing is forgotten when it leaves the
+network's log. Run it at least every few days:
 
 ```sh
 go run . -contract C... -earlier https://example.org/record/outside.json
 ```
 
-If the earlier report cannot be read, no pages are written. One that is not there yet is fine.
+One of the two has to be given. If the earlier report is missing, empty, broken or for another contract, the run
+stops and no pages are written. `-new-history` also refuses to write over an `outside.json` in the folder it writes to.
 
 ## What it shows
 

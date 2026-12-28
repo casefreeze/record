@@ -1,5 +1,6 @@
 # Publishes the record of the example cases at https://casefreeze.github.io/record/. It reads them from
-# testnet with no key, once a day, so that the page stays current.
+# testnet with no key. A run is scheduled daily, but GitHub can start it late or not at all, so each page says when
+# it was read.
 name: Publish the record
 
 on:
@@ -8,6 +9,11 @@ on:
   schedule:
     - cron: "17 6 * * *"
   workflow_dispatch:
+    inputs:
+      new_history:
+        description: Start a new history of what was done around the rules. Only for a new contract.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -19,7 +25,8 @@ concurrency:
 env:
   # The example cases, made by scripts/testnet-demo.sh in the kit. Testnet is reset now and then, and the
   # contract's storage runs out 90 days after the last change: then the build fails, the published pages
-  # stay as they were, and a new contract goes here.
+  # stay as they were, and a new contract goes here. The first run for it is started by hand with new_history, as the
+  # published report is for the old one.
   CONTRACT: CBOQX7LFBLGSQEQU7ZUBEXPUMRD4C6RM2F3XBBCYEJRV4ZHWUU7MM5QV
 
 jobs:
@@ -34,8 +41,17 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Read the cases and write the pages
-        # -earlier carries on what was found around the rules, which leaves the network's log after a week.
-        run: go run . -try -contract "$CONTRACT" -earlier https://casefreeze.github.io/record/outside.json -note "These are made-up example cases, to show what a record looks like. No real person was frozen."
+        # -earlier carries on what was found around the rules, which leaves the network's log after a week. If that
+        # report cannot be read, the run fails and the published pages stay as they were.
+        env:
+          NEW_HISTORY: ${{ inputs.new_history }}
+        run: |
+          if [ "$NEW_HISTORY" = true ]; then
+            history=(-new-history)
+          else
+            history=(-earlier https://casefreeze.github.io/record/outside.json)
+          fi
+          go run . -try -contract "$CONTRACT" "${history[@]}" -note "These are made-up example cases, to show what a record looks like. No real person was frozen."
       - name: Build the try-it-yourself program
         run: bash scripts/build-try.sh
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
