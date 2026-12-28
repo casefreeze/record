@@ -203,7 +203,7 @@ func TestPages(t *testing.T) {
 	second.ID = 2
 	dir := written(t, "FAIR", second, opened())
 	for file, wants := range map[string][]string{
-		"index.html": {"Freezes of FAIR", "<b>2</b> cases so far, <b>1</b> open", `href="case/2/"`, "Opened 26 December 2026", "3 days", "1 day",
+		"index.html": {"Freezes of FAIR", "<b>2</b> cases so far, <b>1</b> open", ">one CaseFreeze contract</a>", `href="case/2/"`, "Opened 26 December 2026", "3 days", "1 day",
 			"testnet/contract/" + rules, "testnet/account/" + issuer, "None of the three was found in what was read", "This history is new", "from 26 December 2026, 11:00 UTC", "does not follow the tokens", "100 hours", "test network", "Read from the network on 26 December 2026, 12:00 UTC"},
 		"case/1/index.html": {"The account was frozen", "aa00000000", "testnet/account/" + holder, "This page cannot tell you what it says"},
 		"case/2/index.html": {"won the appeal", "dd00000000", `datetime="2026-12-26T14:00:00Z"`},

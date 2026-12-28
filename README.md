@@ -12,9 +12,9 @@
 **Documentation:** [All documents](https://github.com/casefreeze/contracts/blob/main/docs/README.md) · [What a freeze does](https://github.com/casefreeze/contracts/blob/main/docs/FREEZES.md) · [Architecture](https://github.com/casefreeze/contracts/blob/main/docs/ARCHITECTURE.md) ·
 [Limitations](https://github.com/casefreeze/contracts/blob/main/docs/LIMITATIONS.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
-**Built for Stellar.** A public page showing every freeze case for a Stellar token: what happened, when, and who
-decided. Written in Go, it reads the cases from a [CaseFreeze](https://github.com/casefreeze/contracts) Soroban contract
-on Stellar testnet, with no key.
+**Built for Stellar.** A public page showing the freeze cases of a Stellar token that were opened through one
+[CaseFreeze](https://github.com/casefreeze/contracts) Soroban contract: what happened, when, and who decided. Written
+in Go, it reads them from that contract on Stellar testnet, with no key.
 
 ## The problem
 
@@ -82,7 +82,7 @@ the server keeps. Finding them there does not show that every ledger in between 
 
 ## What it shows
 
-- Every case, newest first, and how many are open.
+- Every case of that contract, newest first, and how many are open.
 - One page for each case, with what happened in order.
 - The rules the cases follow: how long a freeze lasts without a second officer, how long before the same officer can
   freeze again, and how long the reviewer has to answer.
@@ -94,6 +94,8 @@ the server keeps. Finding them there does not show that every ledger in between 
 
 ## What it does not show
 
+- **Cases of any other contract.** It reads one. An issuer that sets up a new contract starts a new list, and a freeze
+  made without the contract is not a case.
 - **What the documents say.** Only their fingerprints are on the chain.
 - **What was done around the rules long ago.** This comes from the network's event log, which keeps about a week. Each
   reading carries on what the last one found, and the page says from when it has looked and any days nobody looked.

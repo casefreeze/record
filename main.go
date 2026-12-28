@@ -1,4 +1,4 @@
-// Command record writes a public page of every freeze case for one token.
+// Command record writes a public page of the freeze cases opened through one CaseFreeze contract.
 package main
 
 import (
