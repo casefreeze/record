@@ -309,6 +309,18 @@ func TestAnOpenCaseWhoseAccountCanSend(t *testing.T) {
 	}
 }
 
+// The holder can add the trustline again and it may not be frozen, so the page must not read as if the freeze holds.
+func TestADeletedTrustlineIsSaid(t *testing.T) {
+	c := ordered()
+	c.Warnings = []watch.Warning{watch.NoTrustline}
+	dir := written(t, "FAIR", c)
+	for _, file := range []string{"index.html", "case/1/index.html"} {
+		if !strings.Contains(contents(t, dir, file), "removed its trustline") {
+			t.Errorf("%s does not say so", file)
+		}
+	}
+}
+
 // An appeal whose time has passed must not read as if the freeze simply stands, and a half-done freeze
 // must be said on the list and on the case.
 func TestWhatNeedsAttentionIsSaid(t *testing.T) {

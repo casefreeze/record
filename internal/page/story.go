@@ -108,6 +108,10 @@ func alert(c read.Case) string {
 		return "This freeze is not complete: the account cannot send, but offers it made before can still be taken. " +
 			"The issuer's own key has to finish it with a full revoke."
 	}
+	if c.Warned(watch.NoTrustline) {
+		return "The account has removed its trustline while this case is open. If it adds it again, the new one may " +
+			"not be frozen."
+	}
 	return ""
 }
 

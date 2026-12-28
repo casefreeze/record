@@ -14,4 +14,14 @@
       2026)
 - [x] 3.7 Say what was looked for and what was not, and never start the history over by accident: a run carries on
       the last report or is told to start one (28 December 2026)
+- [x] 3.8 Say when the account under an open case has removed its trustline (28 December 2026)
 
+## Next
+
+Planned, not started. Details are in the
+[planned issues](https://github.com/casefreeze/contracts/blob/main/docs/ISSUE_PLAN.md).
+
+- [ ] A state badge on each case: no order yet, ordered, closed
+- [ ] How long an unconfirmed freeze had left when the page was made
+- [ ] Say so on the page when there are no cases, or when it is more than a day old
+- [ ] Check the case page with a keyboard and a screen reader

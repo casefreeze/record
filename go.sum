@@ -1,5 +1,5 @@
-github.com/casefreeze/kit v0.2.1-0.20261228101636-bc73b4cb3bdd h1:nwoAHJmilvdB4F6G4fkekXoH7r+y0I11fLbGb4SmP3Y=
-github.com/casefreeze/kit v0.2.1-0.20261228101636-bc73b4cb3bdd/go.mod h1:ZorjJH1Jp6GVGUUr7vm92iyVrRxOu02UMJzruZ7ievc=
+github.com/casefreeze/kit v0.2.1-0.20261228120658-dfc39fa2c037 h1:rHZG9h4TLnrC606q1IPv9LhDeo9WIXFa6My3M6t1u0Q=
+github.com/casefreeze/kit v0.2.1-0.20261228120658-dfc39fa2c037/go.mod h1:ZorjJH1Jp6GVGUUr7vm92iyVrRxOu02UMJzruZ7ievc=
 github.com/cenkalti/backoff/v4 v4.3.0 h1:MyRJ/UdXutAwSAT+s3wNd7MfTIcy71VQueUuFK343L8=
 github.com/cenkalti/backoff/v4 v4.3.0/go.mod h1:Y3VNntkOUPxTVeUxJ/G5vcM//AlwfmyYozVcomhLiZE=
 github.com/creachadair/jrpc2 v1.2.0 h1:SXr0OgnwM0X18P+HccJP0uT3KGSDk/BCSRlJBvE2bMY=
