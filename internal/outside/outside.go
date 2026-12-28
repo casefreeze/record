@@ -35,6 +35,8 @@ type Report struct {
 	Since    uint64 `json:"since"`
 	Until    uint64 `json:"until"`
 	Gaps     []Gap  `json:"gaps,omitempty"`
+	// Carried says that an earlier report is carried on here, and that this is not the first reading.
+	Carried bool `json:"carried,omitempty"`
 	// Found is newest first.
 	Found []Finding `json:"found"`
 }
@@ -81,7 +83,7 @@ func under(cases []read.Case, account string, at uint64, atClose bool) bool {
 func Merge(earlier *Report, address string, log history.Log, found []Finding) Report {
 	report := Report{Contract: address, Since: log.Since, Until: log.Until, Found: slices.Clone(found)}
 	if earlier != nil && earlier.Contract == address {
-		report.Since, report.Gaps = earlier.Since, slices.Clone(earlier.Gaps)
+		report.Since, report.Gaps, report.Carried = earlier.Since, slices.Clone(earlier.Gaps), true
 		report.Until = max(earlier.Until, log.Until)
 		if log.Since > earlier.Until {
 			report.Gaps = append(report.Gaps, Gap{From: earlier.Until, To: log.Since})

@@ -204,7 +204,7 @@ func TestPages(t *testing.T) {
 	dir := written(t, "FAIR", second, opened())
 	for file, wants := range map[string][]string{
 		"index.html": {"Freezes of FAIR", "<b>2</b> cases so far, <b>1</b> open", `href="case/2/"`, "Opened 26 December 2026", "3 days", "1 day",
-			"testnet/contract/" + rules, "testnet/account/" + issuer, "Nothing was found", "from 26 December 2026, 11:00 UTC", "100 hours", "test network", "Read from the network on 26 December 2026, 12:00 UTC"},
+			"testnet/contract/" + rules, "testnet/account/" + issuer, "None of the three was found in what was read", "This history is new", "from 26 December 2026, 11:00 UTC", "does not follow the tokens", "100 hours", "test network", "Read from the network on 26 December 2026, 12:00 UTC"},
 		"case/1/index.html": {"The account was frozen", "aa00000000", "testnet/account/" + holder, "This page cannot tell you what it says"},
 		"case/2/index.html": {"won the appeal", "dd00000000", `datetime="2026-12-26T14:00:00Z"`},
 	} {
@@ -341,12 +341,13 @@ func TestWhatWasDoneAroundTheRules(t *testing.T) {
 		}}
 	dir := t.TempDir()
 	record := read.Record{Contract: rules, Token: "FAIR", Issuer: issuer, Cases: []read.Case{opened()}, At: time.Unix(noon, 0).UTC(), Rules: contract.Config{Reviewer: issuer}}
+	report.Carried = true
 	if err := Write(dir, record, report, "", false); err != nil {
 		t.Fatal(err)
 	}
 	for file, wants := range map[string][]string{
 		"index.html": {"had 5 FAIR taken back, not through a case", "was allowed to send FAIR again", "was stopped from sending FAIR, with no case",
-			"testnet/tx/" + tx, "Nobody looked from 26 December 2026, 13:00 UTC"},
+			"testnet/tx/" + tx, "Nobody looked from 26 December 2026, 13:00 UTC", "carried on from earlier readings"},
 		"case/1/index.html": {"Someone went around the rules", "was allowed to send FAIR again"},
 		"outside.json":      {`"kind":"allowed"`, `"contract":"` + rules + `"`},
 	} {

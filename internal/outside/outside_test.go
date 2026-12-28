@@ -63,9 +63,12 @@ func finding(at uint64) Finding {
 
 func TestMerge(t *testing.T) {
 	first := Merge(nil, "C1", history.Log{Since: 10, Until: 100}, []Finding{finding(50)})
+	if first.Carried {
+		t.Error("a first reading says it carries one on")
+	}
 	// The next reading overlaps: nothing twice, newest first, and the earlier start is kept.
 	second := Merge(&first, "C1", history.Log{Since: 40, Until: 200}, []Finding{finding(50), finding(150)})
-	if second.Since != 10 || second.Until != 200 || len(second.Gaps) != 0 ||
+	if !second.Carried || second.Since != 10 || second.Until != 200 || len(second.Gaps) != 0 ||
 		!slices.Equal(second.Found, []Finding{finding(150), finding(50)}) {
 		t.Errorf("got %+v", second)
 	}

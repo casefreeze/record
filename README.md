@@ -16,8 +16,8 @@ ended.
 ## See it
 
 **[casefreeze.github.io/record](https://casefreeze.github.io/record/)** shows made-up example cases on Stellar testnet:
-one lifted by two officers, one appeal won, one refused, one not answered yet and one taken back early. It also shows one account the issuer froze with no case. It is read
-again once a day.
+one lifted by two officers, one appeal won, one refused, one not answered yet and one taken back early. It also shows one account the issuer froze with no case. A new
+reading is scheduled daily, which is not a promise that one happens every day: each page says when it was made.
 
 ## Try it yourself
 
@@ -79,6 +79,10 @@ stops and no pages are written. `-new-history` also refuses to write over an `ou
 - **What the documents say.** Only their fingerprints are on the chain.
 - **What was done around the rules long ago.** This comes from the network's event log, which keeps about a week. Each
   reading carries on what the last one found, and the page says from when it has looked and any days nobody looked.
+- **Where the tokens went.** Tokens that leave an account while its case is open are not looked for, and neither is an
+  account that removed the token and added it again. A frozen holder
+  [can move tokens placed elsewhere beforehand](https://github.com/casefreeze/contracts/blob/main/docs/LIMITATIONS.md).
+- **Everything that happened.** It shows what one server's log held.
 - **Which way an answer went on a court order.** The contract does not keep it.
 - **Anything after the moment it was read.** The pages are a copy, and each one says when it was made.
 

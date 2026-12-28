@@ -2,7 +2,7 @@
 {{define "main"}}{{with .Record}}
 <section class="top">
 <h1>Freezes of {{.Token}}</h1>
-<p>The issuer of {{.Token}} can stop an account from sending it. Under the rules, a freeze is a case, with a reason, a time limit and a way to appeal. Anything done around the rules is listed below the cases.</p>
+<p>The issuer of {{.Token}} can freeze an account that holds it. Under the rules, a freeze is a case, with a reason, a time limit and a way to appeal. Some things done around the rules are listed below the cases.</p>
 {{if $.Try}}<p><a href="try/"><b>Try it yourself:</b> be the frozen holder</a></p>
 {{end}}<p class="tally"><b>{{len .Cases}}</b> {{if eq (len .Cases) 1}}case{{else}}cases{{end}} so far, <b>{{.Open}}</b> open</p>
 </section>
@@ -11,12 +11,14 @@
 {{end}}</ol>
 <section>
 <h2>Done around the rules</h2>
-{{if $.Outside.Found}}<p>The issuer's own key can still act without a case. This is what it did.</p>
-<ul class="people">
+<p>The issuer's own key can still act without a case. This page looks for three things done with it: an account stopped with no case, an account allowed to send again while its case said frozen, and tokens taken back outside a case.</p>
+<p>It does not follow the tokens. Tokens that left an account while its case was open are not looked for, and neither is an account that removed the token and added it again.</p>
+{{if $.Outside.Found}}<ul class="people">
 {{range $.Outside.Found}}<li>{{at .At}}: {{named .Account}} {{if linked .Account}}<a href="{{explorer .Account}}">{{short .Account}}</a>{{else}}{{short .Account}}{{end}} {{done . $.Record.Token}}. <a href="https://stellar.expert/explorer/testnet/tx/{{.Tx}}">See the transaction</a></li>
 {{end}}</ul>
-{{else}}<p>Nothing was found.</p>
-{{end}}<p>Looked for from {{at $.Outside.Since}} to {{at $.Outside.Until}}. The network keeps this log for about a week, so anything older cannot be seen.{{range $.Outside.Gaps}} Nobody looked from {{at .From}} to {{at .To}}.{{end}}</p>
+{{else}}<p>None of the three was found in what was read.</p>
+{{end}}<p>{{if $.Outside.Carried}}This history is carried on from earlier readings.{{else}}This history is new: it starts with this reading.{{end}} It covers from {{at $.Outside.Since}} to {{at $.Outside.Until}}, and nothing from before then is known.{{range $.Outside.Gaps}} Nobody looked from {{at .From}} to {{at .To}}.{{end}}</p>
+<p>It comes from the network's event log, which keeps about a week, as one server gave it. It is not a promise that nothing else happened.</p>
 </section>
 <section class="rules">
 <h2>The rules these cases follow</h2>
