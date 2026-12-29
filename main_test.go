@@ -43,3 +43,33 @@ func TestAHistoryIsCarriedOnOrStartedOnPurpose(t *testing.T) {
 		}
 	}
 }
+
+// Everything is read before anything is written, so a network that is down leaves the last pages as
+// they were, and a first run writes nothing at all.
+func TestANetworkThatIsDownWritesNothing(t *testing.T) {
+	out := t.TempDir()
+	written := map[string]string{"index.html": "the last good page", "outside.json": `{"contract":"` + rules + `","since":1,"until":2,"found":[]}`}
+	for name, content := range written {
+		if err := os.WriteFile(filepath.Join(out, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const failed = "could not read what was done to the token"
+	err := run(nowhere, rules, out, "", filepath.Join(out, "outside.json"), false, false)
+	if err == nil || !strings.Contains(err.Error(), failed) {
+		t.Errorf("carrying on: got %v", err)
+	}
+	for file, content := range written {
+		if got, err := os.ReadFile(filepath.Join(out, file)); err != nil || string(got) != content {
+			t.Errorf("%s was changed", file)
+		}
+	}
+
+	empty := t.TempDir()
+	if err := run(nowhere, rules, empty, "", "", true, false); err == nil || !strings.Contains(err.Error(), failed) {
+		t.Errorf("a first run: got %v", err)
+	}
+	if entries, err := os.ReadDir(empty); err != nil || len(entries) != 0 {
+		t.Errorf("a first run that failed wrote %v, %v", entries, err)
+	}
+}
