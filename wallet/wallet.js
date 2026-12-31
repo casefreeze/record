@@ -29,11 +29,18 @@ export async function sign(address, transaction, api = varial) {
   if (result.error || !result.signedTxXdr) {
     throw new Error("It was not approved in your wallet.");
   }
+  // The network would turn it down, and say less about why.
+  if (result.signerAddress && result.signerAddress !== address) {
+    throw new Error(`Your wallet signed with another account. Switch it back to ${address}, or reload this page.`);
+  }
   return result.signedTxXdr;
 }
 
 async function onTestnet(api) {
   const network = await api.getNetworkDetails();
+  if (network.error) {
+    throw new Error("Your wallet did not answer. Unlock it and try again.");
+  }
   if (network.networkPassphrase !== TESTNET) {
     throw new Error("Your wallet is on a different network. Switch it to Test Net and try again.");
   }

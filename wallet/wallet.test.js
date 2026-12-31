@@ -37,6 +37,18 @@ test("refuses a wallet on another network, to connect or to sign", async () => {
   await assert.rejects(sign(address, "appeal", mainnet), /Test Net/);
 });
 
+test("says a wallet that does not answer is not on another network", async () => {
+  const locked = wallet({ getNetworkDetails: async () => ({ error: { message: "locked" } }) });
+  await assert.rejects(connect(locked), /did not answer/);
+});
+
+test("says so when the wallet signed with another of its accounts", async () => {
+  const other = wallet({ signTransaction: async () => ({ signedTxXdr: "signed", signerAddress: "GOTHER" }) });
+  await assert.rejects(sign(address, "appeal", other), /another account/);
+  const same = wallet({ signTransaction: async () => ({ signedTxXdr: "signed", signerAddress: address }) });
+  assert.equal(await sign(address, "appeal", same), "signed");
+});
+
 test("says when it is not approved", async () => {
   const declines = wallet({ signTransaction: async () => ({ error: { message: "declined" } }) });
   await assert.rejects(sign(address, "appeal", declines), /not approved/);
