@@ -53,11 +53,19 @@ var helpers = template.FuncMap{
 	},
 }
 
+// Pages says which pages that act on the network to write beside the record. Each needs its program built too.
+type Pages struct {
+	// Try is where a visitor walks through a freeze, playing every part.
+	Try bool
+	// Appeal is where a holder sees their case and appeals with their own wallet.
+	Appeal bool
+}
+
 // Write writes the list and one page for each case into dir, and what was found around the rules, both
-// on the list and as outside.json for the next reading. A note, if given, heads every page. With tryIt,
-// the list links to a page where a visitor can walk through a freeze, which is written too.
-func Write(dir string, record read.Record, report outside.Report, note string, tryIt bool) error {
-	list := map[string]any{"Root": "./", "Record": record, "Note": note, "Outside": report, "Try": tryIt}
+// on the list and as outside.json for the next reading. A note, if given, heads every page. The list links
+// to each page that pages asks for.
+func Write(dir string, record read.Record, report outside.Report, note string, pages Pages) error {
+	list := map[string]any{"Root": "./", "Record": record, "Note": note, "Outside": report, "Pages": pages}
 	if err := write(dir, "index.html", "list.html", list); err != nil {
 		return err
 	}
@@ -68,10 +76,16 @@ func Write(dir string, record read.Record, report outside.Report, note string, t
 			return err
 		}
 	}
-	if tryIt {
+	for _, live := range []struct {
+		wanted       bool
+		name, layout string
+	}{{pages.Try, "try/index.html", "try.html"}, {pages.Appeal, "appeal/index.html", "appeal.html"}} {
+		if !live.wanted {
+			continue
+		}
 		// No note here: the page is not the record, and says itself what it is.
 		data := map[string]any{"Root": "../", "Record": record, "Note": "", "Live": true}
-		if err := write(dir, "try/index.html", "try.html", data); err != nil {
+		if err := write(dir, live.name, live.layout, data); err != nil {
 			return err
 		}
 	}

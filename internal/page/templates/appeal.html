@@ -1,0 +1,28 @@
+{{define "title"}}Your case - CaseFreeze{{end}}
+{{define "main"}}
+<section class="top">
+<h1>Frozen? Appeal from your wallet</h1>
+<p>See why you are frozen, what happens next and by when, and appeal. Your wallet signs, so your secret key never leaves it.</p>
+</section>
+<section class="holder" data-example="{{.Record.Contract}}">
+<p class="small">Stellar test network only. You need the Varial wallet (once called Freighter), set to Test Net.</p>
+<p class="busy" role="status" hidden></p>
+<p class="said" role="status">Loading the program...</p>
+<div class="buttons"><button type="button" class="connect" hidden>Connect wallet</button></div>
+<p class="you" hidden>Your account: <code></code></p>
+<form class="token" hidden>
+<label for="token">Your token, written as CODE:ISSUER</label>
+<div class="row"><input id="token" name="token" required spellcheck="false" autocomplete="off"><button>Look</button></div>
+</form>
+<div class="standing"></div>
+<div class="practice" hidden>
+<h2>No case of your own?</h2>
+<p>Freeze your own test account for practice. Your wallet asks you to approve one thing: accepting a made-up token. It takes a minute or two.</p>
+<div class="buttons"><button type="button">Give me a practice freeze</button></div>
+</div>
+<noscript><p>This page needs JavaScript. The <a href="../">record</a> does not.</p></noscript>
+</section>
+<script src="wasm_exec.js"></script>
+<script src="wallet.js"></script>
+<script src="{{.Root}}appeal.js"></script>
+{{end}}

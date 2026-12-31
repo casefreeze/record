@@ -24,7 +24,7 @@ func TestAnAddressIsNamedForWhatItIs(t *testing.T) {
 		found = append(found, outside.Finding{Kind: history.Stopped, Account: address, At: noon, Tx: strings.Repeat("cd", 32)})
 	}
 	dir := t.TempDir()
-	if err := Write(dir, read.Record{Contract: rules, Token: "FAIR", Issuer: issuer, Rules: contract.Config{Reviewer: issuer}}, outside.Report{Found: found}, "", false); err != nil {
+	if err := Write(dir, read.Record{Contract: rules, Token: "FAIR", Issuer: issuer, Rules: contract.Config{Reviewer: issuer}}, outside.Report{Found: found}, "", Pages{}); err != nil {
 		t.Fatal(err)
 	}
 	list := contents(t, dir, "index.html")

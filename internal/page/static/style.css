@@ -34,3 +34,10 @@ footer{border-top:1px solid var(--line);padding-block:24px 40px;color:var(--soft
 button{font:inherit;font-weight:700;padding:11px 20px;border:2px solid var(--mark);border-radius:8px;background:transparent;color:inherit;cursor:pointer}
 button:disabled{opacity:.5;cursor:wait}button:focus-visible{outline:3px solid var(--mark);outline-offset:3px}button[data-action=start]{background:var(--deep);color:var(--ice)}
 .log li.refused::before{background:#c2410c}
+input{font:inherit;color:inherit;background:transparent;border:2px solid var(--line);border-radius:8px;padding:10px;max-width:100%}
+input:focus-visible{outline:3px solid var(--mark);outline-offset:3px}label{display:block;font-weight:700;margin:14px 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:12px}.row input{flex:1 1 320px}
+.state{font-size:21px;font-weight:700;margin-top:18px}.state.frozen{background:var(--ice);color:#0a2129;border-radius:12px;padding:14px 18px;max-width:66ch}
+.card{border:2px solid var(--line);border-radius:12px;padding:18px;margin:16px 0;max-width:70ch}
+.facts{display:block;margin:0 0 12px}.facts dt{font-size:15px;color:var(--soft)}.facts dd{font-size:inherit;margin:0 0 10px;overflow-wrap:anywhere}
+.practice{margin-top:32px;border-top:1px solid var(--line);padding-top:20px}

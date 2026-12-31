@@ -53,6 +53,30 @@ cd public && python3 -m http.server
 
 To run the same story without a browser: `CASEFREEZE_EXAMPLE=C... go test -run Testnet -v ./internal/tryit`
 
+## Appeal from your wallet
+
+The page where a real holder acts. Connect the [Varial wallet](https://varialwallet.com) (once called Freighter), give
+the token as `CODE:ISSUER`, and the page finds the rules contract from the token itself. It shows why you are frozen,
+what happens next and by when, and lets you appeal: it works out the fingerprint of your document in the browser, and
+your wallet signs. No secret key is typed anywhere.
+
+It asks the wallet to sign the appeal call and nothing under it, and sends only that same transaction. Anyone without a
+case can get a **practice freeze**: a made-up token on testnet, which your wallet accepts, and two officers made for
+the visit who freeze you.
+
+It is not published yet. It was run on testnet on 31 December 2026 with a throwaway key standing in for the wallet:
+practice freeze, appeal, and the refusals of a second appeal and of another account's. To run it yourself, with
+[Node](https://nodejs.org) 24:
+
+```sh
+go run . -contract C... -new-history -appeal
+bash scripts/build-appeal.sh
+cd public && python3 -m http.server --bind 127.0.0.1
+```
+
+Then open http://127.0.0.1:8000/appeal/. It covers accounts, not holders that are contracts, and it does not yet
+release anyone whose time has run out: the kit's `release-late` does that.
+
 ## Make the record
 
 You need [Go](https://go.dev/dl/) and the address of a [case rules contract](https://github.com/casefreeze/contracts)

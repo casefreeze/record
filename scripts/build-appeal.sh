@@ -7,7 +7,7 @@ out=${1:-public}/appeal
 mkdir -p "$out"
 GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o "$out/appeal.wasm" ./cmd/appeal
 # The loader that comes with the Go release that built the program.
-cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$out/"
+cp -f "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$out/"
 # The wallet's library, in one file.
 [ -d wallet/node_modules ] || npm ci --prefix wallet
 [[ $out = /* ]] || out=../$out

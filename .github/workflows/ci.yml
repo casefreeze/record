@@ -20,12 +20,28 @@ jobs:
         run: test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }
       - name: go vet
         run: go vet ./...
-      - name: go vet, the program that runs in the browser
-        run: GOOS=js GOARCH=wasm go vet ./cmd/try
+      - name: go vet, the programs that run in the browser
+        run: GOOS=js GOARCH=wasm go vet ./cmd/try ./cmd/appeal
       - name: go mod tidy
         run: go mod tidy -diff
       - name: go test
         run: go test -race ./...
+
+  wallet:
+    name: Wallet bridge and the holder's page build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --prefix wallet
+      - run: npm test --prefix wallet
+      - run: bash scripts/build-appeal.sh
 
   roadmap:
     name: Roadmap updated

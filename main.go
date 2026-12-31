@@ -29,8 +29,9 @@ func main() {
 	earlier := flag.String("earlier", "", "address or file of the outside.json published last time, to carry it on")
 	newHistory := flag.Bool("new-history", false, "start a new history of what was done around the rules, instead of -earlier")
 	tryIt := flag.Bool("try", false, "also write the try-it-yourself page; build its program with scripts/build-try.sh")
+	appeal := flag.Bool("appeal", false, "also write the page where a holder appeals; build it with scripts/build-appeal.sh")
 	flag.Parse()
-	if err := run(*rpc, *contract, *out, *note, *earlier, *newHistory, *tryIt); err != nil {
+	if err := run(*rpc, *contract, *out, *note, *earlier, *newHistory, page.Pages{Try: *tryIt, Appeal: *appeal}); err != nil {
 		fmt.Fprintln(os.Stderr, "record:", err)
 		os.Exit(1)
 	}
@@ -39,7 +40,7 @@ func main() {
 // run reads everything before it writes anything, so a failed read leaves the old pages as they were.
 // What was found around the rules leaves the network's log after a week, so a run either carries on an
 // earlier report or is told to start a history: it never starts one because a report was not there.
-func run(rpc, contract, out, note, earlier string, newHistory, tryIt bool) error {
+func run(rpc, contract, out, note, earlier string, newHistory bool, pages page.Pages) error {
 	if (earlier != "") == newHistory {
 		return errors.New("give either -earlier, with the outside.json published last time, or -new-history to start one")
 	}
@@ -73,5 +74,5 @@ func run(rpc, contract, out, note, earlier string, newHistory, tryIt bool) error
 		return fmt.Errorf("could not read %w", err)
 	}
 	report := outside.Merge(before, contract, log, outside.Find(log.Changes, record.Cases))
-	return page.Write(out, record, report, note, tryIt)
+	return page.Write(out, record, report, note, pages)
 }

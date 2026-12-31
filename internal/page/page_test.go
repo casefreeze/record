@@ -143,7 +143,7 @@ func TestANoteHeadsEveryPage(t *testing.T) {
 	dir := t.TempDir()
 	record := read.Record{Contract: rules, Token: "FAIR", Issuer: issuer, Cases: []read.Case{opened()},
 		At: time.Unix(noon, 0).UTC(), Rules: contract.Config{Reviewer: issuer}}
-	if err := Write(dir, record, outside.Report{}, "Examples <b>only</b>.", false); err != nil {
+	if err := Write(dir, record, outside.Report{}, "Examples <b>only</b>.", Pages{}); err != nil {
 		t.Fatal(err)
 	}
 	for _, file := range []string{"index.html", "case/1/index.html"} {
@@ -183,7 +183,7 @@ func written(t *testing.T, token string, cases ...read.Case) string {
 	dir := t.TempDir()
 	record := read.Record{Contract: rules, Token: token, Issuer: issuer, Cases: cases, At: time.Unix(noon, 0).UTC(),
 		Rules: contract.Config{Officers: []string{officer, holder}, Reviewer: issuer, EmergencyWindow: 72 * anHour, Cooldown: 24 * anHour, AnswerTime: 100 * anHour}}
-	if err := Write(dir, record, outside.Report{Since: noon - anHour, Until: noon}, "", false); err != nil {
+	if err := Write(dir, record, outside.Report{Since: noon - anHour, Until: noon}, "", Pages{}); err != nil {
 		t.Fatal(err)
 	}
 	return dir
@@ -358,7 +358,7 @@ func TestWhatWasDoneAroundTheRules(t *testing.T) {
 	dir := t.TempDir()
 	record := read.Record{Contract: rules, Token: "FAIR", Issuer: issuer, Cases: []read.Case{opened()}, At: time.Unix(noon, 0).UTC(), Rules: contract.Config{Reviewer: issuer}}
 	report.Carried = true
-	if err := Write(dir, record, report, "", false); err != nil {
+	if err := Write(dir, record, report, "", Pages{}); err != nil {
 		t.Fatal(err)
 	}
 	for file, wants := range map[string][]string{
@@ -383,7 +383,7 @@ func TestTheTryPage(t *testing.T) {
 		Rules: contract.Config{Officers: []string{officer, holder}, Reviewer: issuer}}
 	for _, tryIt := range []bool{false, true} {
 		dir := t.TempDir()
-		if err := Write(dir, record, outside.Report{}, "A note.", tryIt); err != nil {
+		if err := Write(dir, record, outside.Report{}, "A note.", Pages{Try: tryIt}); err != nil {
 			t.Fatal(err)
 		}
 		if linked := strings.Contains(contents(t, dir, "index.html"), `href="try/"`); linked != tryIt {
@@ -410,6 +410,46 @@ func TestTheTryPage(t *testing.T) {
 		for _, action := range []string{"start", "send", "freeze", "confirm", "appeal", "accept", "keep"} {
 			if !strings.Contains(page, `data-action="`+action+`"`) {
 				t.Errorf("no button for %s", action)
+			}
+		}
+	}
+}
+
+func TestTheHoldersPage(t *testing.T) {
+	record := read.Record{Contract: rules, Token: "DEMO", Issuer: issuer, At: time.Unix(noon, 0).UTC(),
+		Rules: contract.Config{Officers: []string{officer, holder}, Reviewer: issuer}}
+	for _, asked := range []bool{false, true} {
+		dir := t.TempDir()
+		if err := Write(dir, record, outside.Report{}, "A note.", Pages{Appeal: asked}); err != nil {
+			t.Fatal(err)
+		}
+		if linked := strings.Contains(contents(t, dir, "index.html"), `href="appeal/"`); linked != asked {
+			t.Errorf("asked %v: the list links to the page: %v", asked, linked)
+		}
+		if !asked {
+			if _, err := os.Stat(filepath.Join(dir, "appeal")); !os.IsNotExist(err) {
+				t.Error("wrote the page without being asked")
+			}
+			continue
+		}
+		page := contents(t, dir, "appeal", "index.html")
+		for _, want := range []string{`data-example="` + rules + `"`, `src="../appeal.js"`, `src="wallet.js"`,
+			`src="wasm_exec.js"`, "Stellar test network only"} {
+			if !strings.Contains(page, want) {
+				t.Errorf("the page has no %s", want)
+			}
+		}
+		if strings.Contains(page, "A note.") || strings.Contains(page, "Read from the network") {
+			t.Error("the record's note or reading time is on the holder's page")
+		}
+		// The script looks up what the page must have.
+		script := contents(t, dir, "appeal.js")
+		for _, class := range []string{"holder", "said", "busy", "connect", "you", "token", "standing", "practice"} {
+			if !strings.Contains(page, `class="`+class) && !strings.Contains(page, " "+class+`"`) {
+				t.Errorf("the page has nothing of class %s", class)
+			}
+			if !strings.Contains(script, "."+class) {
+				t.Errorf("the script does not use .%s", class)
 			}
 		}
 	}

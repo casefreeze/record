@@ -1,0 +1,18 @@
+{
+  "name": "casefreeze-record-wallet",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "build": "esbuild index.js --bundle --minify --format=iife --platform=browser --target=es2022 --legal-comments=linked"
+  },
+  "dependencies": {
+    "@stellar/varial-sdk": "7.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "overrides": {
+    "semver": "7.8.6"
+  }
+}

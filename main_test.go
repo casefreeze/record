@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/casefreeze/record/internal/page"
 )
 
 const rules = "CBOQX7LFBLGSQEQU7ZUBEXPUMRD4C6RM2F3XBBCYEJRV4ZHWUU7MM5QV"
@@ -32,7 +34,7 @@ func TestAHistoryIsCarriedOnOrStartedOnPurpose(t *testing.T) {
 		"another's report": {filepath.Join(out, "outside.json"), false, "is for the contract"},
 		"over a report":    {"", true, "is already there"},
 	} {
-		err := run(nowhere, rules, out, "", c.earlier, c.newHistory, false)
+		err := run(nowhere, rules, out, "", c.earlier, c.newHistory, page.Pages{})
 		if err == nil || !strings.Contains(err.Error(), c.says) {
 			t.Errorf("%s: got %v", name, err)
 		}
@@ -55,7 +57,7 @@ func TestANetworkThatIsDownWritesNothing(t *testing.T) {
 		}
 	}
 	const failed = "could not read what was done to the token"
-	err := run(nowhere, rules, out, "", filepath.Join(out, "outside.json"), false, false)
+	err := run(nowhere, rules, out, "", filepath.Join(out, "outside.json"), false, page.Pages{})
 	if err == nil || !strings.Contains(err.Error(), failed) {
 		t.Errorf("carrying on: got %v", err)
 	}
@@ -66,7 +68,7 @@ func TestANetworkThatIsDownWritesNothing(t *testing.T) {
 	}
 
 	empty := t.TempDir()
-	if err := run(nowhere, rules, empty, "", "", true, false); err == nil || !strings.Contains(err.Error(), failed) {
+	if err := run(nowhere, rules, empty, "", "", true, page.Pages{}); err == nil || !strings.Contains(err.Error(), failed) {
 		t.Errorf("a first run: got %v", err)
 	}
 	if entries, err := os.ReadDir(empty); err != nil || len(entries) != 0 {

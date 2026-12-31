@@ -5,6 +5,7 @@ Thanks for helping.
 ## What you need
 
 - Go, at the version in [`go.mod`](go.mod) or newer
+- Node 24, only for the wallet bridge in [`wallet/`](wallet)
 
 ## Checks
 
@@ -12,6 +13,7 @@ Thanks for helping.
 gofmt -l .
 go vet ./...
 go test ./...
+npm ci --prefix wallet && npm test --prefix wallet
 ```
 
 CI runs the same things on every pull request.

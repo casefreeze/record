@@ -11,6 +11,14 @@ updates:
     # The kit is taken at a chosen commit, by hand, when the record needs something from it.
     ignore:
       - dependency-name: "github.com/casefreeze/kit"
+  - package-ecosystem: npm
+    directory: /wallet
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      all:
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

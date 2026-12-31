@@ -1,0 +1,144 @@
+// Draws the holder's page. What is said about a case, and what is sent, comes from the Go program in appeal.wasm.
+// The wallet is in wallet.js.
+const page = document.querySelector(".holder");
+const find = (selector) => page.querySelector(selector);
+let account = "";
+let shown = "";
+
+function say(text, tx) {
+  const said = find(".said");
+  said.textContent = text;
+  // What was pressed may be far down the page.
+  if (text) said.scrollIntoView({ block: "nearest" });
+  if (!tx) return;
+  const link = document.createElement("a");
+  link.href = `https://stellar.expert/explorer/testnet/tx/${tx}`;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.textContent = "See the transaction";
+  said.append(" ", link);
+}
+
+function busy(text) {
+  find(".busy").hidden = !text;
+  find(".busy").textContent = text;
+  if (text) find(".busy").scrollIntoView({ block: "nearest" });
+  for (const control of page.querySelectorAll("button, input")) control.disabled = Boolean(text);
+}
+
+// Does one thing at a time, and says why when it did not work. unconfirmed is for a step that was sent and may
+// have gone through all the same.
+async function doing(text, job, failed, unconfirmed) {
+  busy(text);
+  let why = "";
+  try {
+    await job();
+  } catch (error) {
+    why = String(error.message ?? error);
+  }
+  busy("");
+  if (why) say(unconfirmed && why.includes("not confirmed") ? unconfirmed : `${failed} ${why}`);
+}
+
+const signing = (transaction) => window.caseFreezeWallet.sign(account, transaction);
+
+function element(tag, text, className) {
+  const made = document.createElement(tag);
+  if (text) made.textContent = text;
+  if (className) made.className = className;
+  return made;
+}
+
+function caseOf(view, one) {
+  const card = element("article", "", "card");
+  card.append(element("h2", `Case ${one.id}, opened ${one.opened}`));
+  const facts = element("dl", "", "facts");
+  for (const [name, value] of [["What happens next", one.next], ["Order", one.order], ["Your appeal", one.appeal], ["Fingerprint of the reason", one.reason]]) {
+    facts.append(element("dt", name), element("dd", value));
+  }
+  card.append(facts, element("p", "A fingerprint is not the document. Ask the issuer for the reason and the order themselves.", "small"));
+  if (one.canAppeal) card.append(appealFor(view, one));
+  return card;
+}
+
+function appealFor(view, one) {
+  const form = element("form", "", "appeal");
+  const label = element("label", "Your appeal: a file saying why the freeze is wrong");
+  const file = element("input");
+  file.type = "file";
+  file.required = true;
+  file.id = `appeal-${one.id}`;
+  label.htmlFor = file.id;
+  const rule = "The file stays on your computer: only its fingerprint goes on the network. You have one appeal for each case.";
+  form.append(label, file, element("p", rule, "small"));
+  if (one.warning) form.append(element("p", one.warning, "alert"));
+  form.append(element("button", "Sign and send my appeal"));
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    doing("Approve the appeal in your wallet. Then wait for the network.", async () => {
+      const bytes = await file.files[0].arrayBuffer();
+      if (bytes.byteLength === 0) throw new Error("The file is empty.");
+      const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+      const fingerprint = [...digest].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+      const name = file.files[0].name;
+      const { tx } = JSON.parse(await window.casefreeze.appeal(view.rules, account, one.id, fingerprint, signing));
+      say(`Your appeal is on case ${one.id}. Now send ${name} itself to the reviewer or the issuer, and keep that exact file.`, tx);
+      await read(shown);
+    }, "Your appeal did not go through:",
+    "Your appeal was sent, but the network has not confirmed it. Wait a minute, then press Look before you try again.");
+  });
+  return form;
+}
+
+async function read(token) {
+  find(".standing").replaceChildren();
+  const view = JSON.parse(await window.casefreeze.look(token, account));
+  shown = token;
+  const state = element("p", `${view.token}: ${view.says}`, view.frozen ? "state frozen" : "state");
+  find(".standing").append(state, ...view.cases.map((one) => caseOf(view, one)));
+}
+
+const look = (token) => doing("Asking the network...", async () => {
+  say("");
+  await read(token);
+}, "Could not check, which does not mean you are not frozen:");
+
+find(".connect").addEventListener("click", () => doing("Open your wallet...", async () => {
+  account = await window.caseFreezeWallet.connect();
+  find(".connect").hidden = true;
+  find(".you").hidden = false;
+  find(".you code").textContent = account;
+  find(".token").hidden = false;
+  find(".practice").hidden = false;
+  const token = new URLSearchParams(location.search).get("token");
+  say(token ? "" : "Type your token, or get a practice freeze below.");
+  if (token) {
+    find("#token").value = token;
+    await read(token);
+  }
+}, "Not connected:"));
+
+find(".token").addEventListener("submit", (event) => {
+  event.preventDefault();
+  look(find("#token").value.trim());
+});
+
+find(".practice button").addEventListener("click", () => doing("Starting. This takes a minute or two.", async () => {
+  say("");
+  const { token } = JSON.parse(await window.casefreeze.practice(account, page.dataset.example, signing, busy));
+  find("#token").value = token;
+  history.replaceState(null, "", `?token=${encodeURIComponent(token)}`);
+  say("You are now frozen, for practice. Your case is below.");
+  await read(token);
+}, "The practice freeze did not work:",
+  "The network did not confirm a step in time, which happens on the test network. Wait a minute, then try again."));
+
+window.casefreezeReady = () => {
+  say("");
+  find(".connect").hidden = false;
+};
+
+const go = new Go();
+WebAssembly.instantiateStreaming(fetch("appeal.wasm"), go.importObject)
+  .then((loaded) => go.run(loaded.instance))
+  .catch((error) => say(`The program could not be loaded: ${error}`));
