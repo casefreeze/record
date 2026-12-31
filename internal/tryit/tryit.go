@@ -48,6 +48,8 @@ const (
 type Network interface {
 	// Fund creates an account with test XLM.
 	Fund(ctx context.Context, address string) error
+	// Exists says whether there is an account at the address.
+	Exists(ctx context.Context, address string) (bool, error)
 	// Send puts ordinary operations on the chain and returns the transaction's hash.
 	Send(ctx context.Context, payer *keypair.Full, ops []txnbuild.Operation, cosigners ...*keypair.Full) (string, error)
 	// Deploy sets up a rules contract of the visitor's own, running the same code as example, hands the
@@ -106,29 +108,9 @@ func Start(ctx context.Context, network Network, example string, say func(string
 		return nil, err
 	}
 
-	say("Making your test accounts")
-	if err := network.Fund(ctx, cast.Issuer.Address()); err != nil {
-		return nil, fmt.Errorf("the test network's faucet did not answer: %w", err)
-	}
-	var accounts []txnbuild.Operation
-	for _, key := range []*keypair.Full{cast.First, cast.Second, cast.Reviewer, cast.Holder, cast.Friend} {
-		accounts = append(accounts, &txnbuild.CreateAccount{Destination: key.Address(), Amount: allowance})
-	}
-	if _, err := network.Send(ctx, cast.Issuer, accounts); err != nil {
-		return nil, fmt.Errorf("making the accounts: %w", err)
-	}
-
-	say("Setting up your own copy of the rules")
-	address, err := network.Deploy(ctx, cast.Issuer, setup.Request{
-		Code:            Token,
-		Officers:        []string{cast.First.Address(), cast.Second.Address()},
-		Reviewer:        cast.Reviewer.Address(),
-		EmergencyWindow: 72 * time.Hour,
-		Cooldown:        168 * time.Hour,
-		AnswerTime:      336 * time.Hour,
-	}, example, func(step setup.Step) { say("Done: " + string(step)) })
+	address, err := setUp(ctx, network, cast, example, say, cast.Holder.Address(), cast.Friend.Address())
 	if err != nil {
-		return nil, fmt.Errorf("setting up the rules: %w", err)
+		return nil, err
 	}
 
 	say("Giving you " + held + " " + Token)
@@ -151,6 +133,36 @@ func Start(ctx context.Context, network Network, example string, say func(string
 		return nil, err
 	}
 	return &Story{network: network, rules: rules, address: address, cast: cast}, nil
+}
+
+// setUp makes the issuer's side of a story: its accounts, any others named, and a copy of the rules that the
+// token takes its orders from. It returns the rules contract's address.
+func setUp(ctx context.Context, network Network, cast Cast, example string, say func(string), others ...string) (string, error) {
+	say("Making your test accounts")
+	if err := network.Fund(ctx, cast.Issuer.Address()); err != nil {
+		return "", fmt.Errorf("the test network's faucet did not answer: %w", err)
+	}
+	var accounts []txnbuild.Operation
+	for _, account := range append([]string{cast.First.Address(), cast.Second.Address(), cast.Reviewer.Address()}, others...) {
+		accounts = append(accounts, &txnbuild.CreateAccount{Destination: account, Amount: allowance})
+	}
+	if _, err := network.Send(ctx, cast.Issuer, accounts); err != nil {
+		return "", fmt.Errorf("making the accounts: %w", err)
+	}
+
+	say("Setting up your own copy of the rules")
+	address, err := network.Deploy(ctx, cast.Issuer, setup.Request{
+		Code:            Token,
+		Officers:        []string{cast.First.Address(), cast.Second.Address()},
+		Reviewer:        cast.Reviewer.Address(),
+		EmergencyWindow: 72 * time.Hour,
+		Cooldown:        168 * time.Hour,
+		AnswerTime:      336 * time.Hour,
+	}, example, func(step setup.Step) { say("Done: " + string(step)) })
+	if err != nil {
+		return "", fmt.Errorf("setting up the rules: %w", err)
+	}
+	return address, nil
 }
 
 // Outcome is what an action did.

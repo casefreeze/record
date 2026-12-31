@@ -9,8 +9,11 @@ import (
 
 	"github.com/casefreeze/kit/chain"
 	"github.com/casefreeze/kit/setup"
+	"github.com/stellar/go-stellar-sdk/clients/rpcclient"
 	"github.com/stellar/go-stellar-sdk/keypair"
+	protocol "github.com/stellar/go-stellar-sdk/protocols/rpc"
 	"github.com/stellar/go-stellar-sdk/txnbuild"
+	"github.com/stellar/go-stellar-sdk/xdr"
 )
 
 const faucet = "https://friendbot.stellar.org/?addr="
@@ -54,6 +57,23 @@ func askFaucet(ctx context.Context, address string) error {
 		return fmt.Errorf("it answered %s", response.Status)
 	}
 	return nil
+}
+
+// Exists says whether there is an account at the address.
+func (t *Testnet) Exists(ctx context.Context, address string) (bool, error) {
+	id, err := xdr.AddressToAccountId(address)
+	if err != nil {
+		return false, fmt.Errorf("%q is not an account: %w", address, err)
+	}
+	key, err := xdr.MarshalBase64(xdr.LedgerKey{Type: xdr.LedgerEntryTypeAccount, Account: &xdr.LedgerKeyAccount{AccountId: id}})
+	if err != nil {
+		return false, err
+	}
+	found, err := rpcclient.NewClient(t.rpc, nil).GetLedgerEntries(ctx, protocol.GetLedgerEntriesRequest{Keys: []string{key}})
+	if err != nil {
+		return false, err
+	}
+	return len(found.Entries) > 0, nil
 }
 
 // Send puts ordinary operations on the chain.

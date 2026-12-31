@@ -15,6 +15,8 @@
 - [x] 3.7 Say what was looked for and what was not, and never start the history over by accident: a run carries on
       the last report or is told to start one (28 December 2026)
 - [x] 3.8 Say when the account under an open case has removed its trustline (28 December 2026)
+- [~] 3.9 A page where a holder sees their case and appeals with their own wallet, with a practice freeze for anyone
+      who wants to try it. The practice freeze is built (31 December 2026)
 
 ## Next
 

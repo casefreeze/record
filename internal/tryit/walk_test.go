@@ -17,10 +17,21 @@ import (
 type walking struct {
 	request setup.Request
 	asked   []string
+	// exists answers for the visitor's account, and made counts the accounts created.
+	exists bool
+	made   int
 }
 
 func (w *walking) Fund(context.Context, string) error { return nil }
-func (w *walking) Send(context.Context, *keypair.Full, []txnbuild.Operation, ...*keypair.Full) (string, error) {
+func (w *walking) Exists(context.Context, string) (bool, error) {
+	return w.exists, nil
+}
+func (w *walking) Send(_ context.Context, _ *keypair.Full, ops []txnbuild.Operation, _ ...*keypair.Full) (string, error) {
+	for _, op := range ops {
+		if _, ok := op.(*txnbuild.CreateAccount); ok {
+			w.made++
+		}
+	}
 	return "abc", nil
 }
 func (w *walking) Deploy(_ context.Context, _ *keypair.Full, request setup.Request, _ string, _ func(setup.Step)) (string, error) {

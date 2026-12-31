@@ -19,6 +19,7 @@ type sending struct {
 	err error
 }
 
+func (s sending) Exists(context.Context, string) (bool, error) { return true, nil }
 func (s sending) Send(context.Context, *keypair.Full, []txnbuild.Operation, ...*keypair.Full) (string, error) {
 	return "abc", s.err
 }
