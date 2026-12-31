@@ -5,6 +5,7 @@
 <h1>Case {{.Case.ID}}</h1>
 <p>{{now .Case .Record.At}}</p>
 {{with alert .Case}}<p class="alert">{{.}}</p>
+{{end}}{{with .Appeal}}<p><a href="{{.}}"><b>Is this your account?</b> See your case and act from your wallet</a></p>
 {{end}}</section>
 <section>
 <h2>What happened</h2>

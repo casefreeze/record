@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"html/template"
 	"io/fs"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -71,7 +72,8 @@ func Write(dir string, record read.Record, report outside.Report, note string, p
 	}
 	for _, c := range record.Cases {
 		data := map[string]any{"Root": "../../", "Record": record, "Note": note, "Case": c,
-			"Story": story(c, record.Rules.AnswerTime), "Around": during(report, c)}
+			"Appeal": appealLink(record, c, pages),
+			"Story":  story(c, record.Rules.AnswerTime), "Around": during(report, c)}
 		if err := write(dir, fmt.Sprintf("case/%d/index.html", c.ID), "case.html", data); err != nil {
 			return err
 		}
@@ -110,6 +112,14 @@ func Write(dir string, record read.Record, report outside.Report, note string, p
 		}
 	}
 	return nil
+}
+
+// appealLink leads from an open case to the page where its holder acts, when that page is written.
+func appealLink(record read.Record, c read.Case, pages Pages) string {
+	if !pages.Appeal || c.Ending != contract.Open {
+		return ""
+	}
+	return "../../appeal/?token=" + url.QueryEscape(record.Token+":"+record.Issuer)
 }
 
 func write(dir, name, page string, data any) error {

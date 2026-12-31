@@ -454,3 +454,23 @@ func TestTheHoldersPage(t *testing.T) {
 		}
 	}
 }
+
+func TestAnOpenCaseLeadsToTheHoldersPage(t *testing.T) {
+	open, closed := opened(), ended(answered(), contract.AppealAccepted)
+	open.ID, closed.ID = 1, 2
+	record := read.Record{Contract: rules, Token: "DEMO", Issuer: issuer, Cases: []read.Case{open, closed},
+		At: time.Unix(noon, 0).UTC(), Rules: contract.Config{Reviewer: issuer}}
+	link := `href="../../appeal/?token=DEMO%3a` + issuer + `"`
+	for _, asked := range []bool{false, true} {
+		dir := t.TempDir()
+		if err := Write(dir, record, outside.Report{}, "", Pages{Appeal: asked}); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(strings.ToLower(contents(t, dir, "case", "1", "index.html")), strings.ToLower(link)); got != asked {
+			t.Errorf("asked %v: the open case links to the page: %v", asked, got)
+		}
+		if strings.Contains(contents(t, dir, "case", "2", "index.html"), "appeal/?token=") {
+			t.Error("a closed case links to the holder's page")
+		}
+	}
+}
