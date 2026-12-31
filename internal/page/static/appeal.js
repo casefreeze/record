@@ -82,9 +82,8 @@ function appealFor(view, one) {
       const fingerprint = [...digest].map((byte) => byte.toString(16).padStart(2, "0")).join("");
       const name = file.files[0].name;
       const { tx } = JSON.parse(await window.casefreeze.appeal(view.rules, account, one.id, fingerprint, signing));
-      say(`Your appeal is on case ${one.id}. Keep ${name} exactly as it is, and send it to the reviewer or the issuer. ` +
-        "After a practice freeze there is nobody to send it to.", tx);
-      await read(shown);
+      await done(shown, `Your appeal is on case ${one.id}. Keep ${name} exactly as it is, and send it to the reviewer ` +
+        "or the issuer. After a practice freeze there is nobody to send it to.", tx);
     }, "Your appeal did not go through:",
     "Your appeal was sent, but the network has not confirmed it. Wait a minute, then press Look before you try again.");
   });
@@ -99,25 +98,37 @@ async function read(token) {
   find(".standing").append(state, ...view.cases.map((one) => caseOf(view, one)));
 }
 
+// Says what has been done, then shows it. A read that fails here takes nothing back.
+async function done(token, message, tx) {
+  say(message, tx);
+  try {
+    await read(token);
+  } catch {
+    say(`${message} The page could not read your case just now: press Look.`, tx);
+  }
+}
+
 const look = (token) => doing("Asking the network...", async () => {
   say("");
   await read(token);
 }, "Could not check, which does not mean you are not frozen:");
 
-find(".connect").addEventListener("click", () => doing("Open your wallet...", async () => {
-  account = await window.caseFreezeWallet.connect();
-  find(".connect").hidden = true;
-  find(".you").hidden = false;
-  find(".you code").textContent = account;
-  find(".token").hidden = false;
-  find(".practice").hidden = false;
+find(".connect").addEventListener("click", async () => {
+  await doing("Open your wallet...", async () => {
+    account = await window.caseFreezeWallet.connect();
+    find(".connect").hidden = true;
+    find(".you").hidden = false;
+    find(".you code").textContent = account;
+    find(".token").hidden = false;
+    find(".practice").hidden = false;
+    say("Type your token, or get a practice freeze below.");
+  }, "Not connected:");
   const token = new URLSearchParams(location.search).get("token");
-  say(token ? "" : "Type your token, or get a practice freeze below.");
-  if (token) {
+  if (account && token) {
     find("#token").value = token;
-    await read(token);
+    await look(token);
   }
-}, "Not connected:"));
+});
 
 find(".token").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -129,8 +140,7 @@ find(".practice button").addEventListener("click", () => doing("Starting. This t
   const { token } = JSON.parse(await window.casefreeze.practice(account, page.dataset.example, signing, busy));
   find("#token").value = token;
   history.replaceState(null, "", `?token=${encodeURIComponent(token)}`);
-  say("You are now frozen, for practice. Your case is below.");
-  await read(token);
+  await done(token, "You are now frozen, for practice.");
 }, "The practice freeze did not work:",
   "The network did not confirm a step in time, which happens on the test network. Wait a minute, then try again."));
 
