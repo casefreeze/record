@@ -82,7 +82,8 @@ function appealFor(view, one) {
       const fingerprint = [...digest].map((byte) => byte.toString(16).padStart(2, "0")).join("");
       const name = file.files[0].name;
       const { tx } = JSON.parse(await window.casefreeze.appeal(view.rules, account, one.id, fingerprint, signing));
-      say(`Your appeal is on case ${one.id}. Now send ${name} itself to the reviewer or the issuer, and keep that exact file.`, tx);
+      say(`Your appeal is on case ${one.id}. Keep ${name} exactly as it is, and send it to the reviewer or the issuer. ` +
+        "After a practice freeze there is nobody to send it to.", tx);
       await read(shown);
     }, "Your appeal did not go through:",
     "Your appeal was sent, but the network has not confirmed it. Wait a minute, then press Look before you try again.");
