@@ -58,6 +58,7 @@ function caseOf(view, one) {
   }
   card.append(facts, element("p", "A fingerprint is not the document. Ask the issuer for the reason and the order themselves.", "small"));
   if (one.canAppeal) card.append(appealFor(view, one));
+  if (one.canRelease) card.append(releaseFor(view, one));
   return card;
 }
 
@@ -88,6 +89,20 @@ function appealFor(view, one) {
     "Your appeal was sent, but the network has not confirmed it. Wait a minute, then press Look before you try again.");
   });
   return form;
+}
+
+function releaseFor(view, one) {
+  const box = element("div", "", "release");
+  const button = element("button", "Release me");
+  button.type = "button";
+  button.addEventListener("click", () => doing("Approve the release in your wallet. Then wait for the network.",
+    async () => {
+      const { tx } = JSON.parse(await window.casefreeze.release(view.rules, account, one.id, signing));
+      await done(shown, `Case ${one.id} is released.`, tx);
+    }, "The release did not go through:",
+    "The release was sent, but the network has not confirmed it. Wait a minute, then press Look before you try again."));
+  box.append(element("p", "Your wallet sends the release and pays the network's fee, in test money.", "small"), button);
+  return box;
 }
 
 async function read(token) {

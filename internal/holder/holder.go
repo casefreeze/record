@@ -1,4 +1,4 @@
-// Package holder is what the page for a holder says and does: how they stand, and their appeal. It decides nothing
+// Package holder is what the page for a holder says and does: how they stand, their appeal, and their release. It decides nothing
 // itself. The kit says what happens next to a case, and the contract says what is allowed.
 package holder
 
@@ -39,6 +39,8 @@ type Case struct {
 	Appeal    string `json:"appeal"`
 	Next      string `json:"next"`
 	CanAppeal bool   `json:"canAppeal"`
+	// CanRelease says the time has run out, so the case can be released now.
+	CanRelease bool `json:"canRelease"`
 	// Warning is what the holder should know before appealing.
 	Warning string `json:"warning,omitempty"`
 }
@@ -104,9 +106,10 @@ func inWords(open casework.Numbered, s casework.Standing) Case {
 		}
 	}
 	step, by := casework.Next(c, s.Config.AnswerTime, s.Now)
+	out.CanRelease = step == casework.TimeRanOut
 	switch step {
 	case casework.TimeRanOut:
-		out.Next = "The time has run out, so anyone can release you now. The command line does it with release-late."
+		out.Next = "The time has run out, so anyone can release you now. Nothing happens by itself."
 	case casework.AnswerPending:
 		out.Next = "The reviewer has until " + casework.Date(by) + " to answer. After that anyone can release you."
 	case casework.OrderPending:
@@ -125,6 +128,16 @@ var (
 	ErrNotAFingerprint = errors.New("that is not the fingerprint of a document")
 	ErrEmptyDocument   = errors.New("the document is empty")
 )
+
+// Release lifts the freeze on a case of the holder's whose time has run out, sent by their wallet. A release that
+// went through but could not be read back is not an error.
+func Release(ctx context.Context, chain casework.HolderChain, wallet contract.LateReleaser, address string, id uint64) error {
+	_, err := casework.ReleaseLate(ctx, chain, wallet, address, casework.Target{Case: id, Holder: address})
+	if err != nil && !errors.Is(err, casework.ErrUnread) {
+		return fmt.Errorf("case %d: %w", id, err)
+	}
+	return nil
+}
 
 // Appeal puts the fingerprint of the holder's document on their case, signed by their wallet.
 func Appeal(ctx context.Context, chain casework.Chain, wallet contract.Appealer, address string, id uint64, fingerprint string) error {

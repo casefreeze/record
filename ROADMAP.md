@@ -18,6 +18,8 @@
 - [x] 3.9 A page where a holder sees their case and appeals with their own wallet, with a practice freeze for anyone
       who wants to try it. Built, a practice freeze appealed from the Varial wallet on testnet, and published
       (31 December 2026)
+- [x] 3.10 A holder whose time has run out can release the case from that page, and each open case in the record
+      leads to it (31 December 2026)
 
 ## Next
 

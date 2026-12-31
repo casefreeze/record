@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/casefreeze/kit/casework"
 	"github.com/casefreeze/kit/contract"
 	"github.com/casefreeze/kit/trustline"
 )
@@ -21,6 +22,9 @@ type chain struct {
 	now      uint64
 	fail     error
 	appealed []contract.Fingerprint
+	released []string
+	// unread makes reading the case fail once it has been released.
+	unread bool
 }
 
 func (c *chain) TokenCode(context.Context) (string, error) { return "DEMO", nil }
@@ -38,7 +42,20 @@ func (c *chain) OpenCases(ctx context.Context, _ string) (uint32, error) {
 	n, _ := c.CaseCount(ctx)
 	return uint32(n), c.fail
 }
-func (c *chain) Case(context.Context, uint64) (contract.Case, error) { return *c.c, nil }
+func (c *chain) Case(context.Context, uint64) (contract.Case, error) {
+	if c.unread && len(c.released) > 0 {
+		return contract.Case{}, errors.New("no answer")
+	}
+	return *c.c, nil
+}
+func (c *chain) ReleaseExpired(context.Context, string, uint64) error {
+	c.released = append(c.released, "expired")
+	return nil
+}
+func (c *chain) ReleaseUnanswered(context.Context, string, uint64) error {
+	c.released = append(c.released, "unanswered")
+	return nil
+}
 func (c *chain) Trustline(context.Context, string) (trustline.State, error) {
 	return c.state, nil
 }
@@ -98,6 +115,9 @@ func TestLookSaysHowTheHolderStands(t *testing.T) {
 				}
 				return
 			}
+			if len(view.Cases) == 1 && view.Cases[0].CanRelease != strings.Contains(tt.next, "time has run out") {
+				t.Errorf("can release: %v", view.Cases[0].CanRelease)
+			}
 			if len(view.Cases) != 1 || view.Cases[0].CanAppeal != tt.canAppeal || !strings.Contains(view.Cases[0].Next, tt.next) {
 				t.Errorf("got %+v", view.Cases)
 			}
@@ -151,5 +171,34 @@ func TestNoAppealIsSentThatShouldNotBe(t *testing.T) {
 	rules := &chain{c: someoneElse}
 	if err := Appeal(ctx, rules, rules, holder, 1, good); err == nil || len(rules.appealed) != 0 {
 		t.Errorf("appealed someone else's case: %v", err)
+	}
+}
+
+func TestReleaseSendsTheOneThatFits(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		chain chain
+		want  string
+	}{
+		{"no order came", chain{c: opened(), now: 200}, "expired"},
+		{"no answer came", chain{c: appealed(), now: 210}, "unanswered"},
+		{"sent, and not read back", chain{c: opened(), now: 200, unread: true}, "expired"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := Release(ctx, &tt.chain, &tt.chain, holder, 1); err != nil {
+				t.Fatal(err)
+			}
+			if len(tt.chain.released) != 1 || tt.chain.released[0] != tt.want {
+				t.Errorf("sent %v, want %s", tt.chain.released, tt.want)
+			}
+		})
+	}
+}
+
+func TestNothingIsReleasedEarly(t *testing.T) {
+	rules := &chain{c: appealed(), now: 150}
+	err := Release(ctx, rules, rules, holder, 1)
+	if !errors.Is(err, casework.ErrNotLate) || len(rules.released) != 0 {
+		t.Errorf("got %v, sent %v", err, rules.released)
 	}
 }

@@ -77,8 +77,10 @@ bash scripts/build-appeal.sh
 cd public && python3 -m http.server --bind 127.0.0.1
 ```
 
-Then open http://127.0.0.1:8000/appeal/. It covers accounts, not holders that are contracts, and it does not yet
-release anyone whose time has run out: the kit's `release-late` does that.
+Then open http://127.0.0.1:8000/appeal/. When a case's time has run out, because no order came or the appeal got no answer, the page has a button that releases
+it, sent by your wallet. Each open case in the record links here.
+
+It covers accounts, not holders that are contracts.
 
 ## Make the record
 

@@ -1,7 +1,7 @@
 //go:build js && wasm
 
-// Command appeal runs the holder's page. The page calls casefreeze.look, casefreeze.appeal and
-// casefreeze.practice, each of which returns a promise. Keys stay in the holder's wallet: what has to be signed
+// Command appeal runs the holder's page. The page calls casefreeze.look, casefreeze.appeal, casefreeze.release
+// and casefreeze.practice, each of which returns a promise. Keys stay in the holder's wallet: what has to be signed
 // is handed to a function the page gives.
 package main
 
@@ -25,7 +25,8 @@ const timeToAct = 10 * time.Minute
 
 func main() {
 	js.Global().Set("casefreeze", js.ValueOf(map[string]any{
-		"look": promised(look), "appeal": promised(appeal), "practice": promised(practice),
+		"look": promised(look), "appeal": promised(appeal), "release": promised(release),
+		"practice": promised(practice),
 	}))
 	js.Global().Call("casefreezeReady")
 	select {}
@@ -89,6 +90,20 @@ func appeal(ctx context.Context, args []js.Value) (any, error) {
 	address, sent := args[1].String(), ""
 	wallet := client.Wallet(address, signWith(args[4], &sent))
 	if err := holder.Appeal(ctx, client, wallet, address, uint64(args[2].Int()), args[3].String()); err != nil {
+		return nil, err
+	}
+	return map[string]string{"tx": sent}, nil
+}
+
+// release(rules, address, case, sign) lifts a freeze whose time has run out.
+func release(ctx context.Context, args []js.Value) (any, error) {
+	client, err := chain.New(chain.TestnetRPC, args[0].String())
+	if err != nil {
+		return nil, err
+	}
+	address, sent := args[1].String(), ""
+	wallet := client.Wallet(address, signWith(args[3], &sent))
+	if err := holder.Release(ctx, client, wallet, address, uint64(args[2].Int())); err != nil {
 		return nil, err
 	}
 	return map[string]string{"tx": sent}, nil
