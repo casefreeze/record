@@ -64,9 +64,9 @@ It asks the wallet to sign the appeal call and nothing under it, and sends only 
 case can get a **practice freeze**: a made-up token on testnet, which your wallet accepts, and two officers made for
 the visit who freeze you.
 
-It is not published yet. It was run on testnet on 31 December 2026 with a throwaway key standing in for the wallet:
-practice freeze, appeal, and the refusals of a second appeal and of another account's. To run it yourself, with
-[Node](https://nodejs.org) 24:
+It is not published yet. On 31 December 2026 it was run on testnet twice over: a practice freeze and an appeal signed
+in the Varial wallet, and the same with a throwaway key standing in for the wallet, which also checked that a second
+appeal and another account's are refused. To run it yourself, with [Node](https://nodejs.org) 24:
 
 ```sh
 go run . -contract C... -new-history -appeal

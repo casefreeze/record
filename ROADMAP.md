@@ -16,8 +16,8 @@
       the last report or is told to start one (28 December 2026)
 - [x] 3.8 Say when the account under an open case has removed its trustline (28 December 2026)
 - [~] 3.9 A page where a holder sees their case and appeals with their own wallet, with a practice freeze for anyone
-      who wants to try it. Built, and run on testnet with a stand-in key (31 December 2026). Still to do: try it with
-      the wallet itself, and publish it
+      who wants to try it. Built, and a practice freeze appealed from the Varial wallet on testnet (31 December
+      2026). Still to do: publish it
 
 ## Next
 
