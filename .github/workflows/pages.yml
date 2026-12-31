@@ -51,9 +51,16 @@ jobs:
           else
             history=(-earlier https://casefreeze.github.io/record/outside.json)
           fi
-          go run . -try -contract "$CONTRACT" "${history[@]}" -note "These are made-up example cases, to show what a record looks like. No real person was frozen."
+          go run . -try -appeal -contract "$CONTRACT" "${history[@]}" -note "These are made-up example cases, to show what a record looks like. No real person was frozen."
       - name: Build the try-it-yourself program
         run: bash scripts/build-try.sh
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Build the holder's page
+        run: |
+          npm ci --prefix wallet
+          bash scripts/build-appeal.sh
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: public

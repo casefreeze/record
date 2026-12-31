@@ -55,6 +55,8 @@ To run the same story without a browser: `CASEFREEZE_EXAMPLE=C... go test -run T
 
 ## Appeal from your wallet
 
+**[Open the holder's page](https://casefreeze.github.io/record/appeal/)**, on the Stellar test network.
+
 The page where a real holder acts. Connect the [Varial wallet](https://varialwallet.com) (once called Freighter), give
 the token as `CODE:ISSUER`, and the page finds the rules contract from the token itself. It shows why you are frozen,
 what happens next and by when, and lets you appeal: it works out the fingerprint of your document in the browser, and
@@ -64,9 +66,10 @@ It asks the wallet to sign the appeal call and nothing under it, and sends only 
 case can get a **practice freeze**: a made-up token on testnet, which your wallet accepts, and two officers made for
 the visit who freeze you.
 
-It is not published yet. On 31 December 2026 it was run on testnet twice over: a practice freeze and an appeal signed
+On 31 December 2026 it was run on testnet twice over: a practice freeze and an appeal signed
 in the Varial wallet, and the same with a throwaway key standing in for the wallet, which also checked that a second
-appeal and another account's are refused. To run it yourself, with [Node](https://nodejs.org) 24:
+appeal and another account's are refused. To run it on your own computer, with
+[Node](https://nodejs.org) 24:
 
 ```sh
 go run . -contract C... -new-history -appeal
