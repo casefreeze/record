@@ -105,7 +105,8 @@ func now(c read.Case, at time.Time) string {
 // alert is what else is wrong with a case, beyond where it stands. It is empty if nothing is.
 func alert(c read.Case) string {
 	if c.Warned(watch.Incomplete) {
-		return "This freeze is not complete: the account cannot send, but offers it made before can still be taken. " +
+		return "This freeze is not complete: the account cannot send, but offers it made before can still be taken, " +
+			"and tokens it put in a liquidity pool can still be bought. " +
 			"The issuer's own key has to finish it with a full revoke."
 	}
 	if c.Warned(watch.NoTrustline) {

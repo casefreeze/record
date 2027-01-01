@@ -20,6 +20,9 @@
       (31 December 2026)
 - [x] 3.10 A holder whose time has run out can release the case from that page, and each open case in the record
       leads to it (31 December 2026)
+- [x] 3.11 A freeze that is not complete now says that tokens in a liquidity pool can still be bought, as well as that
+      earlier offers can still be taken ([tested on testnet](https://github.com/casefreeze/contracts/blob/main/docs/LIQUIDITY_POOLS.md),
+      1 January 2027)
 
 ## Next
 

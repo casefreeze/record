@@ -79,7 +79,7 @@ func says(s casework.Standing) string {
 		return "You cannot use this token, and no case says why. The issuer did this itself, or has not approved you yet. " +
 			"Ask the issuer: there is no case to appeal."
 	case s.State == trustline.Limited:
-		return "You are frozen: you cannot send or receive this token. Offers you made earlier can still be taken."
+		return "You are frozen: you cannot send or receive this token. Offers you made earlier can still be taken, and tokens you put in a liquidity pool can still be bought."
 	}
 	return "You are frozen: you cannot send or receive this token."
 }

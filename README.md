@@ -117,7 +117,7 @@ the server keeps. Finding them there does not show that every ledger in between 
   freeze again, and how long the reviewer has to answer.
 - The officers, the reviewer and the issuer, with links to look them up.
 - **What needs attention.** An appeal whose time for an answer has passed, so anyone can release the holder, a freeze
-  that is not complete, so offers made before it can still be taken, and an open case whose account has removed its
+  that is not complete, so offers made before it can still be taken and tokens in a liquidity pool can still be bought, and an open case whose account has removed its
   trustline.
 - **What was done around the rules.** An account frozen with no case, one let go while its case said frozen, and tokens
   taken back outside a case, each with a link to the transaction. An open case whose account can send again says so.
