@@ -9,7 +9,7 @@ import (
 	"github.com/casefreeze/record/internal/page"
 )
 
-const rules = "CBOQX7LFBLGSQEQU7ZUBEXPUMRD4C6RM2F3XBBCYEJRV4ZHWUU7MM5QV"
+const rules = "CBH2YN6XXSAPVDWEJRY2YNHXWRIMMKH6U4X7W7PBGKUF4LWZ275VWXJ7"
 
 // nowhere answers nothing: every case here has to stop before the network is asked.
 const nowhere = "http://127.0.0.1:1"

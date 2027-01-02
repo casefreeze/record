@@ -27,7 +27,7 @@ env:
   # contract's storage runs out 90 days after the last change: then the build fails, the published pages
   # stay as they were, and a new contract goes here. The first run for it is started by hand with new_history, as the
   # published report is for the old one.
-  CONTRACT: CBOQX7LFBLGSQEQU7ZUBEXPUMRD4C6RM2F3XBBCYEJRV4ZHWUU7MM5QV
+  CONTRACT: CBH2YN6XXSAPVDWEJRY2YNHXWRIMMKH6U4X7W7PBGKUF4LWZ275VWXJ7
 
 jobs:
   build:

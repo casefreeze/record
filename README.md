@@ -30,8 +30,10 @@ ended.
 ## See it
 
 **[casefreeze.github.io/record](https://casefreeze.github.io/record/)** shows made-up example cases on Stellar testnet:
-one lifted by two officers, one appeal won, one refused, one not answered yet and one taken back early. It also shows one account the issuer froze with no case. A new
-reading is scheduled daily, which is not a promise that one happens every day: each page says when it was made.
+one lifted by two officers, one appeal won, one refused, one not answered yet, one taken back early, and one the issuer
+had also stopped for its own reason, which stayed stopped after its release. It also shows one account the issuer froze
+with no case. A new reading is scheduled daily, which is not a promise that one happens every day: each page says when
+it was read.
 
 ## Try it yourself
 
