@@ -11,10 +11,10 @@
 <a class="skip" href="#main">Skip to the content</a>
 <header><a class="name" href="{{.Root}}">CaseFreeze record</a><span>Stellar test network. No real money.</span></header>
 {{with .Note}}<p class="note">{{.}}</p>
+{{end}}{{if not .Live}}<p class="asof">Read from the network on {{date .Record.At}}. This page does not update by itself: if that was more than two days ago, treat it as old, because cases may have been opened or closed since.</p>
 {{end}}<main id="main">{{template "main" .}}</main>
 <footer>
-{{if not .Live}}<p>Read from the network on {{date .Record.At}}. Anything after that is not here yet.</p>
-{{end}}<p><a href="https://github.com/casefreeze">Code</a></p>
+<p><a href="https://github.com/casefreeze">Code</a></p>
 </footer>
 </body>
 </html>

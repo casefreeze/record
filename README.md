@@ -134,7 +134,8 @@ the server keeps. Finding them there does not show that every ledger in between 
   [can move tokens placed elsewhere beforehand](https://github.com/casefreeze/contracts/blob/main/docs/LIMITATIONS.md).
 - **Everything that happened.** It shows what one server's log held.
 - **Which way an answer went on a court order.** The contract does not keep it.
-- **Anything after the moment it was read.** The pages are a copy, and each one says when it was made.
+- **Anything after the moment it was read.** The pages are a copy. Each one says when it was read, and to treat it as
+  old after two days.
 
 If any case cannot be read, no pages are written, so a case is never left out without a word.
 

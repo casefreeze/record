@@ -227,8 +227,22 @@ func TestOneCaseAndNoCases(t *testing.T) {
 	if got := contents(t, written(t, "FAIR", opened()), "index.html"); !strings.Contains(got, "<b>1</b> case so far") {
 		t.Error("one case is written as if there were more")
 	}
-	if got := contents(t, written(t, "FAIR"), "index.html"); !strings.Contains(got, "<b>0</b> cases so far, <b>0</b> open") {
-		t.Error("the page without cases does not say so")
+	if got := contents(t, written(t, "FAIR"), "index.html"); !strings.Contains(got, "<b>No case</b> had been opened") || strings.Contains(got, "cases so far") {
+		t.Error("the page without cases does not say so in words")
+	}
+}
+
+// A page that was not rebuilt still looks like a page, so every one says when it was read and when to doubt it.
+func TestEveryPageSaysWhenItIsOld(t *testing.T) {
+	dir := written(t, "FAIR", opened())
+	for _, file := range []string{"index.html", "case/1/index.html"} {
+		got := contents(t, dir, file)
+		warning := strings.Index(got, "Read from the network on 26 December 2026, 12:00 UTC. This page does not update by itself")
+		if warning < 0 || !strings.Contains(got, "more than two days ago, treat it as old") {
+			t.Errorf("%s does not say when it is old", file)
+		} else if warning > strings.Index(got, "<main") {
+			t.Errorf("%s says so only after what it warns about", file)
+		}
 	}
 }
 

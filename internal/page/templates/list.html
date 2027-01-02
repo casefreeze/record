@@ -5,7 +5,9 @@
 <p>The issuer of {{.Token}} can freeze an account that holds it. Under the rules, a freeze is a case, with a reason, a time limit and a way to appeal. This page lists the cases opened through <a href="{{explorer .Contract}}">one CaseFreeze contract</a>. Some things done around the rules are listed below the cases.</p>
 {{if $.Pages.Try}}<p><a href="try/"><b>Try it yourself:</b> be the frozen holder</a></p>
 {{end}}{{if $.Pages.Appeal}}<p><a href="appeal/"><b>Frozen?</b> See your case and appeal from your wallet</a></p>
-{{end}}<p class="tally"><b>{{len .Cases}}</b> {{if eq (len .Cases) 1}}case{{else}}cases{{end}} so far, <b>{{.Open}}</b> open</p>
+{{end}}{{if .Cases}}<p class="tally"><b>{{len .Cases}}</b> {{if eq (len .Cases) 1}}case{{else}}cases{{end}} so far, <b>{{.Open}}</b> open</p>
+{{else}}<p class="tally"><b>No case</b> had been opened through this contract when this page was read.</p>
+{{end}}
 </section>
 <ol class="cases">
 {{range .Cases}}<li><a href="case/{{.ID}}/"><h2>Case {{.ID}}</h2><p class="when">Opened {{day .OpenedAt}}</p><div><p>{{now . $.Record.At}}</p>{{with alert .}}<p class="alert">{{.}}</p>{{end}}</div><p class="who">Account {{short .Holder}}</p></a></li>

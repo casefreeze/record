@@ -23,6 +23,8 @@
 - [x] 3.11 A freeze that is not complete now says that tokens in a liquidity pool can still be bought, as well as that
       earlier offers can still be taken ([tested on testnet](https://github.com/casefreeze/contracts/blob/main/docs/LIQUIDITY_POOLS.md),
       1 January 2027)
+- [x] 3.12 Every page of the record says when it was read and when to treat it as old, and a record with no cases says
+      so in words (2 January 2027)
 
 ## Next
 
@@ -31,5 +33,4 @@ Planned, not started. Details are in the
 
 - [ ] A state badge on each case: no order yet, ordered, closed
 - [ ] How long an unconfirmed freeze had left when the page was made
-- [ ] Say so on the page when there are no cases, or when it is more than a day old
 - [ ] Check the case page with a keyboard and a screen reader
