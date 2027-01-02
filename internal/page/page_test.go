@@ -246,6 +246,37 @@ func TestEveryPageSaysWhenItIsOld(t *testing.T) {
 	}
 }
 
+// Closing a case does not mean the account can send again when the issuer has a hold on it.
+func TestAHoldIsSaid(t *testing.T) {
+	closed := ended(opened(), contract.Released)
+	for _, tt := range []struct {
+		name string
+		c    read.Case
+		want string
+	}{
+		{"beside an open case", opened(), "After its last case closes, the account stays stopped for 3 days."},
+		{"running", closed, "left it stopped, until 26 December 2026, 13:00 UTC"},
+		{"over", closed, "ended on 26 December 2026, 11:00 UTC"},
+	} {
+		tt.c.Hold = &contract.Hold{}
+		switch tt.name {
+		case "running":
+			tt.c.Hold.Until = noon + anHour
+		case "over":
+			tt.c.Hold.Until = noon - anHour
+		}
+		dir := written(t, "FAIR", tt.c)
+		for _, file := range []string{"index.html", "case/1/index.html"} {
+			if !strings.Contains(contents(t, dir, file), tt.want) {
+				t.Errorf("%s, %s does not have %q", tt.name, file, tt.want)
+			}
+		}
+	}
+	if got := contents(t, written(t, "FAIR", closed), "index.html"); strings.Contains(got, "has a hold") {
+		t.Error("a hold is said where there is none")
+	}
+}
+
 func TestTokenNameIsEscaped(t *testing.T) {
 	dir := written(t, "<script>x", ordered())
 	for _, file := range []string{"index.html", "case/1/index.html"} {

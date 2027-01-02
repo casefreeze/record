@@ -25,6 +25,8 @@
       1 January 2027)
 - [x] 3.12 Every page of the record says when it was read and when to treat it as old, and a record with no cases says
       so in words (2 January 2027)
+- [x] 3.13 Where the issuer has a hold on an account, the list, the case page and the holder's page say that closing
+      the case did not let it send again, and until when (contract 4.13; 2 January 2027)
 
 ## Next
 

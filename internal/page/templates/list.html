@@ -10,7 +10,7 @@
 {{end}}
 </section>
 <ol class="cases">
-{{range .Cases}}<li><a href="case/{{.ID}}/"><h2>Case {{.ID}}</h2><p class="when">Opened {{day .OpenedAt}}</p><div><p>{{now . $.Record.At}}</p>{{with alert .}}<p class="alert">{{.}}</p>{{end}}</div><p class="who">Account {{short .Holder}}</p></a></li>
+{{range .Cases}}<li><a href="case/{{.ID}}/"><h2>Case {{.ID}}</h2><p class="when">Opened {{day .OpenedAt}}</p><div><p>{{now . $.Record.At}}</p>{{with alert .}}<p class="alert">{{.}}</p>{{end}}{{with held . $.Record.Rules.EmergencyWindow $.Record.At}}<p class="alert">{{.}}</p>{{end}}</div><p class="who">Account {{short .Holder}}</p></a></li>
 {{end}}</ol>
 <section>
 <h2>Done around the rules</h2>

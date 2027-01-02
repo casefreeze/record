@@ -75,6 +75,12 @@ func says(s casework.Standing) string {
 		return "Your account has not accepted this token, and no case is open."
 	case s.State == trustline.Missing:
 		return "A case is open, and your account no longer has a trustline for this token."
+	case !open && s.Held != nil && s.Held.Over(s.Now):
+		return "You cannot use this token yet. The issuer's hold on your account has ended, and anyone can lift it " +
+			"with the kit's release-held command."
+	case !open && s.Held != nil:
+		return "You cannot use this token: the issuer has a hold on your account until " + casework.Date(s.Held.Until) +
+			". After that anyone can lift it. There is no case to appeal."
 	case !open:
 		return "You cannot use this token, and no case says why. The issuer did this itself, or has not approved you yet. " +
 			"Ask the issuer: there is no case to appeal."

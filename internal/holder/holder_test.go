@@ -25,7 +25,12 @@ type chain struct {
 	released []string
 	// unread makes reading the case fail once it has been released.
 	unread bool
+	// hold is the issuer's hold on the holder; nil is none.
+	hold *contract.Hold
 }
+
+func (c *chain) Held(context.Context, string) (*contract.Hold, error) { return c.hold, nil }
+func (c *chain) Deletable(context.Context, string) (bool, error)      { return false, nil }
 
 func (c *chain) TokenCode(context.Context) (string, error) { return "DEMO", nil }
 func (c *chain) Config(context.Context) (contract.Config, error) {
@@ -62,6 +67,22 @@ func (c *chain) Trustline(context.Context, string) (trustline.State, error) {
 func (c *chain) Appeal(_ context.Context, _ uint64, appeal contract.Fingerprint) error {
 	c.appealed = append(c.appealed, appeal)
 	return nil
+}
+
+// With no case open, a hold is the reason the holder is stopped, and saying there is none would be wrong.
+func TestAHoldIsSaidToItsHolder(t *testing.T) {
+	for _, tt := range []struct {
+		now  uint64
+		want string
+	}{{100, "a hold on your account until"}, {500, "anyone can lift it"}} {
+		view, err := Look(context.Background(), &chain{state: trustline.Revoked, now: tt.now, hold: &contract.Hold{Until: 500}}, holder)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !view.Frozen || !strings.Contains(view.Says, tt.want) || strings.Contains(view.Says, "no case says why") {
+			t.Errorf("at %d: %+v", tt.now, view)
+		}
+	}
 }
 
 func opened() *contract.Case {

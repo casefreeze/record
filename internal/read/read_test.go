@@ -16,6 +16,11 @@ import (
 type fake struct {
 	cases  []contract.Case
 	failAt string
+	holds  map[string]*contract.Hold
+}
+
+func (f fake) Held(_ context.Context, holder string) (*contract.Hold, error) {
+	return f.holds[holder], f.fail("held")
 }
 
 var errDown = errors.New("server is down")
@@ -54,6 +59,33 @@ func (f fake) Case(_ context.Context, id uint64) (contract.Case, error) {
 		return f.cases[0], f.fail("case")
 	}
 	return f.cases[id-1], nil
+}
+
+// A hold is about an account, so it goes where a reader looks: on the account's open cases, or on its
+// newest case when none is open.
+func TestHoldsGoWhereTheAccountStands(t *testing.T) {
+	hold := &contract.Hold{Until: 100}
+	from := fake{
+		cases: []contract.Case{
+			{Holder: "closed", Ending: contract.Released}, {Holder: "closed", Ending: contract.Released},
+			{Holder: "open"}, {Holder: "open", Ending: contract.Released}, {Holder: "free", Ending: contract.Released},
+		},
+		holds: map[string]*contract.Hold{"closed": hold, "open": hold},
+	}
+	record, err := All(context.Background(), "CRULES", from)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Newest first, so these are cases 5 down to 1.
+	for i, want := range []*contract.Hold{nil, nil, hold, hold, nil} {
+		if got := record.Cases[i].Hold; got != want {
+			t.Errorf("case %d: %v, want %v", record.Cases[i].ID, got, want)
+		}
+	}
+	from.failAt = "held"
+	if _, err := All(context.Background(), "CRULES", from); !errors.Is(err, errDown) {
+		t.Errorf("a hold that could not be read: %v", err)
+	}
 }
 
 func TestAll(t *testing.T) {

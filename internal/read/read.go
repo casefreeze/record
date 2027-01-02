@@ -20,6 +20,7 @@ type Source interface {
 	CaseCount(ctx context.Context) (uint64, error)
 	Case(ctx context.Context, id uint64) (contract.Case, error)
 	Trustline(ctx context.Context, holder string) (trustline.State, error)
+	Held(ctx context.Context, holder string) (*contract.Hold, error)
 	LedgerTime(ctx context.Context) (uint64, error)
 }
 
@@ -29,6 +30,9 @@ type Case struct {
 	contract.Case
 	// Warnings is as the kit's watch command would say it. A closed case has none.
 	Warnings []watch.Warning
+	// Hold is the issuer's hold on the account. It is set on the account's open cases, or on its newest
+	// case if none is open, which is where a reader looks to learn how the account stands.
+	Hold *contract.Hold
 }
 
 // Warned says whether the case has the warning.
@@ -85,5 +89,31 @@ func All(ctx context.Context, address string, from Source) (Record, error) {
 		}
 		record.Cases = append(record.Cases, Case{ID: id, Case: c, Warnings: warnings})
 	}
+	if err := holds(ctx, from, record.Cases); err != nil {
+		return Record{}, err
+	}
 	return record, nil
+}
+
+// holds reads the issuer's hold on each account that has had a case. cases are newest first.
+func holds(ctx context.Context, from Source, cases []Case) error {
+	open := map[string]bool{}
+	for _, c := range cases {
+		open[c.Holder] = open[c.Holder] || c.Ending == contract.Open
+	}
+	read, shown := map[string]*contract.Hold{}, map[string]bool{}
+	for i, c := range cases {
+		hold, seen := read[c.Holder]
+		if !seen {
+			var err error
+			if hold, err = from.Held(ctx, c.Holder); err != nil {
+				return fmt.Errorf("the hold on the account of case %d: %w", c.ID, err)
+			}
+			read[c.Holder] = hold
+		}
+		if c.Ending == contract.Open || !open[c.Holder] && !shown[c.Holder] {
+			cases[i].Hold, shown[c.Holder] = hold, true
+		}
+	}
+	return nil
 }

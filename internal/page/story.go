@@ -116,6 +116,24 @@ func alert(c read.Case) string {
 	return ""
 }
 
+// held says what the issuer's hold on the account of a case means. It is empty if there is none.
+func held(c read.Case, window uint64, at time.Time) string {
+	switch {
+	case c.Hold == nil:
+		return ""
+	case c.Hold.Until == 0:
+		return "The issuer has also stopped this account for a reason of its own. After its last case closes, the " +
+			"account stays stopped for " + span(window) + "."
+	case c.Ending == contract.Open:
+		return "The issuer also has a hold on this account until " + date(moment(c.Hold.Until)) + "."
+	case at.Before(moment(c.Hold.Until)):
+		return "The issuer has a hold on this account, so closing its last case left it stopped, until " +
+			date(moment(c.Hold.Until)) + ". After that anyone can lift the hold."
+	}
+	return "The issuer's hold on this account ended on " + date(moment(c.Hold.Until)) + ". The account stays " +
+		"stopped until somebody lifts the hold, which anyone can do with the kit's release-held command."
+}
+
 func moment(seconds uint64) time.Time {
 	if seconds == 0 {
 		return time.Time{}
